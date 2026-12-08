@@ -19,10 +19,10 @@ namespace Quadrifoglio
         {
             this.yard = yard;
             root = Group("The promise",yard.transform,Vector3.zero);
-            timber=yard.Paint(new Color(.36f,.27f,.22f)); plank=yard.Paint(new Color(.66f,.51f,.39f));
-            ink=yard.Paint(new Color(.23f,.21f,.20f)); ivory=yard.Paint(new Color(.92f,.87f,.78f));
-            metal=yard.Paint(new Color(.48f,.50f,.50f)); leaf=yard.Paint(new Color(.43f,.41f,.39f));
-            clay=yard.Paint(new Color(.67f,.36f,.29f));
+            timber=yard.Paintbox.Get(Pigment.Timber); plank=yard.Paintbox.Get(Pigment.Ochre);
+            ink=yard.Paintbox.Get(Pigment.Ink); ivory=yard.Paintbox.Get(Pigment.Linen);
+            metal=yard.Paintbox.Get(Pigment.Iron); leaf=yard.Paintbox.Get(Pigment.Orchard);
+            clay=yard.Paintbox.Get(Pigment.Tile);
             Treehouse(drawing); FarmProps(); NewHome(signed);
             ShownCard=CardFace(root,new(.52f,1.42f,8.83f),drawing);
             ShownCard.localRotation=Quaternion.Euler(24,7,-7);
@@ -97,7 +97,7 @@ namespace Quadrifoglio
                 Part("Front rail",h,new(side*1.74f,.55f,1.84f),new(1.10f,.14f,.14f),timber,solid:true);
             }
             Part("Back wall",h,new(0,1.1f,-1.85f),new(4.8f,2.2f,.14f),plank,solid:true);
-            Part("Roof",h,new(0,2.48f,-.15f),new(5.1f,.13f,4),timber);
+            Part("Roof",h,new(0,2.48f,-.15f),new(5.1f,.13f,4),clay);
             Part("Door lintel",h,new(0,2.22f,1.84f),new(2.48f,.13f,.15f),plank);
             // Two sets of pencil marks share the left jamb.
             for(int i=0;i<6;i++)
@@ -126,10 +126,10 @@ namespace Quadrifoglio
         {
             var grandpa=yard.Grandpa;
             Arm=Group("Grandpa's picking arm",grandpa,new(.28f,.73f,-.04f));
-            Part("Sleeve",Arm,new(.10f,-.15f,-.10f),new(.22f,.39f,.23f),timber,PrimitiveType.Capsule);
-            Part("Hand",Arm,new(.12f,-.39f,-.20f),new(.16f,.18f,.19f),ivory,PrimitiveType.Sphere);
-            Part("Index finger",Arm,new(.12f,-.456f,-.282f),new(.055f,.083f,.075f),ivory,PrimitiveType.Sphere);
-            Part("Other sleeve",grandpa,new(-.32f,.42f,-.05f),new(.23f,.34f,.26f),timber,PrimitiveType.Capsule);
+            Part("Sleeve",Arm,new(.10f,-.15f,-.10f),new(.22f,.39f,.23f),yard.Paintbox.Get(Pigment.Shutter),PrimitiveType.Capsule);
+            Part("Hand",Arm,new(.12f,-.39f,-.20f),new(.16f,.18f,.19f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
+            Part("Index finger",Arm,new(.12f,-.456f,-.282f),new(.055f,.083f,.075f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
+            Part("Other sleeve",grandpa,new(-.32f,.42f,-.05f),new(.23f,.34f,.26f),yard.Paintbox.Get(Pigment.Shutter),PrimitiveType.Capsule);
             Bucket=Group("Rabbit's pail",root,PailPosition);
             Part("Pail",Bucket,new(0,.22f,0),new(.65f,.22f,.65f),metal,PrimitiveType.Cylinder);
             Part("Dark interior",Bucket,new(0,.446f,0),new(.55f,.007f,.55f),ink,PrimitiveType.Cylinder);
@@ -180,7 +180,7 @@ namespace Quadrifoglio
             var room=Group("Sister's first home",root,Flat);
             Apartment=room.gameObject;
             Part("Kitchen floor",room,new(0,-.06f,0),new(11,.12f,9),plank);
-            Part("Plaster wall",room,new(0,1.6f,1.44f),new(9,3.2f,.12f),ivory);
+            Part("Plaster wall",room,new(0,1.6f,1.44f),new(9,3.2f,.12f),yard.Paintbox.Get(Pigment.Plaster));
             Part("Skirting",room,new(0,.10f,1.35f),new(9,.17f,.08f),plank);
             Part("Fridge",room,new(.38f,1.08f,.77f),new(1.84f,2.16f,.96f),metal);
             Part("Fridge door",room,new(.38f,1.09f,.235f),new(1.82f,2.12f,.15f),ivory);

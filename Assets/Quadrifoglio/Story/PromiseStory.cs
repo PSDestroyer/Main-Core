@@ -98,6 +98,8 @@ namespace Quadrifoglio
         void EnterShot()
         {
             elapsed=0f;
+            if(Film is StoryFilm.Grandpa or StoryFilm.Supper)
+                yard.GrandpaMouth.BeginLine(Caption,Lines[shot].Duration);
             if (Film==StoryFilm.Homecoming && shot==1) Sound(tin);
             if (Film==StoryFilm.Grandpa && shot==0) Sound(paper);
             if (Film==StoryFilm.Supper && shot==1) Sound(bucket);
@@ -113,6 +115,7 @@ namespace Quadrifoglio
             elapsed+=dt;
             float t=Mathf.Clamp01(elapsed/Lines[shot].Duration);
             Pose(t);
+            yard.GrandpaMouth.Present(elapsed);
             if (skip) { if(Film==StoryFilm.Supper) game.Sale.Finish(); Finish(); return; }
             if (!(AutoAdvance && t>=1) && !(next && elapsed>.15f)) return;
             if (Film==StoryFilm.Supper && shot==0) game.Sale.Finish();
@@ -125,6 +128,7 @@ namespace Quadrifoglio
         {
             StoryFilm finished=Film;
             Film=StoryFilm.None;
+            yard.GrandpaMouth.Stop();
             foley.Stop();
             switch(finished)
             {

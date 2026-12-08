@@ -7,9 +7,9 @@ namespace Quadrifoglio
     {
         FieldSession game;
         GUIStyle type;
-        readonly Color paper = new(.9f,.89f,.86f), ink = new(.13f,.13f,.12f), faint = new(.39f,.39f,.37f);
-        readonly Color overlay = new(.065f,.065f,.065f,.84f);
-        readonly Color honey=new(.97f,.76f,.43f), track=new(.32f,.31f,.29f);
+        readonly Color paper = new(.94f,.85f,.70f), ink = new(.035f,.058f,.075f), faint = new(.12f,.16f,.18f);
+        readonly Color overlay = new(.019f,.038f,.052f,.92f);
+        readonly Color honey=new(.98f,.77f,.50f), track=new(.40f,.43f,.43f);
         float width, height;
         Vector2 pointer, clickPoint;
         bool pendingClick;
@@ -67,14 +67,18 @@ namespace Quadrifoglio
         {
             var ledger = game.Ledger;
             RouteDialogue();
-            Fill(20,20,340,63,overlay);
-            Text(34,26,255,24,"QUADRIFOGLIO",19,Color.white,true);
-            Text(34,53,319,22,game.Story.Objective,14,Color.white);
-            Fill(width-329,20,309,63,overlay);
-            Text(width-315,29,168,23,$"Basket   {ledger.Stems} / {ledger.Capacity}",16,Color.white,true);
-            Text(width-145,29,111,23,HarvestLedger.Money(ledger.Cents),16,Color.white,true,TextAnchor.MiddleRight);
-            Text(width-315,54,288,22,game.Bearing,14,Color.white);
-            Meter(width-315,77,279,3,(float)ledger.Stems/ledger.Capacity);
+            string objective=game.Story.Objective;
+            float noteWidth=LabelWidth(objective,14,true)+59;
+            Fill(18,19,noteWidth,36,new Color(.12f,.09f,.065f,.35f));
+            Fill(18,16,noteWidth,36,paper);
+            Fill(18,16,3,36,new Color(.51f,.15f,.085f));
+            GUI.DrawTexture(new Rect(27,22,29,23),game.FarmStamp,ScaleMode.ScaleToFit);
+            Text(63,17,noteWidth-49,34,objective,14,ink,true);
+            Fill(width-259,16,241,51,overlay);
+            Text(width-248,19,145,20,$"Basket   {ledger.Stems} / {ledger.Capacity}",15,paper,true);
+            Text(width-101,19,71,20,HarvestLedger.Money(ledger.Cents),15,paper,true,TextAnchor.MiddleRight);
+            Text(width-248,39,220,20,game.Bearing,13,Color.white);
+            Meter(width-248,61,219,2,(float)ledger.Stems/ledger.Capacity);
             foreach(var point in game.StrokeMarks){
                 var v=game.ProjectMark(point);if(v.z<=0 || v.x<=0 || v.x>=1 || v.y<=0 || v.y>=1)continue;
                 float mx=v.x*width,my=(1-v.y)*height;
@@ -101,9 +105,9 @@ namespace Quadrifoglio
             }
             if (ledger.OwnsCart)
             {
-                Fill(width-329,84,309,32,overlay);
-                Meter(width-315,110,279,3,(float)ledger.CartLoad/ledger.CartCapacity);
-                Text(width-315,87,285,22,$"Cart   {ledger.CartLoad} / {ledger.CartCapacity}",15,Color.white);
+                Fill(width-259,69,241,28,overlay);
+                Meter(width-248,92,219,2,(float)ledger.CartLoad/ledger.CartCapacity);
+                Text(width-248,70,219,20,$"Cart   {ledger.CartLoad} / {ledger.CartCapacity}",15,Color.white);
             }
             if (!string.IsNullOrEmpty(game.Prompt)) ActionPrompt();
             if (!string.IsNullOrEmpty(game.Notice)) Banner(game.Ledger.OwnsCart && game.Sale.ReceiptOpacity>0?146:118,game.Notice);
@@ -116,17 +120,25 @@ namespace Quadrifoglio
             else if (ledger.Owns(FieldTool.Rake) || ledger.Owns(FieldTool.Scythe) || ledger.Owns(FieldTool.Brush))
             {
                 string tools = "1  Hand" + (ledger.Owns(FieldTool.Rake) ? "     2  Rake" : "") + (ledger.Owns(FieldTool.Scythe) ? "     3  Scythe" : "") + (ledger.Owns(FieldTool.Brush) ? "     4  Brush cutter" : "");
-                Fill(20,height-81,620,30,overlay);
-                Text(32,height-77,600,22,$"{tools}       ·       Equipped: {HarvestLedger.ToolName(ledger.Equipped)}",14,Color.white);
+                string equipped=$"{tools}     ·     {HarvestLedger.ToolName(ledger.Equipped)} equipped";
+                float w=LabelWidth(equipped,13,false)+20;
+                Fill(18,height-68,w,23,overlay);
+                Text(28,height-68,w-16,23,equipped,13,paper);
             }
             string controls=game.Power.Mounted?"W/S  Drive     A/D  Steer     Hold click  Cut     Q  Ignition     G  Step down":
                 game.Power.Powered?"WASD  Move     Hold click  Cut     Q  Ignition     1  Hand":
                 game.PushingCart?"WASD  Push cart     F  Park":"WASD  Move     Shift  Run";
             if(game.Power.CanPour)controls+="     Hold R  Pour can";
             controls+="     Tab  Journal     Esc  Pause";
-            float controlWidth=Mathf.Min(width-40,controls.Length*7.8f+24);
-            Fill(20,height-47,controlWidth,29,overlay);
-            Text(32,height-43,controlWidth-18,21,controls,14,Color.white);
+            float controlWidth=Mathf.Min(width-36,LabelWidth(controls,13,false)+20);
+            Fill(18,height-41,controlWidth,23,overlay);
+            Text(28,height-41,controlWidth-14,23,controls,13,Color.white);
+        }
+
+        float LabelWidth(string value,int size,bool bold)
+        {
+            type.fontSize=size;type.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            return Mathf.Ceil(type.CalcSize(new GUIContent(value)).x);
         }
 
         void Meter(float x,float y,float w,float h,float value)
@@ -247,7 +259,7 @@ namespace Quadrifoglio
             void Tile(Rect boundsOfPlot,Texture texture){
                 var pt=Pixel(new Vector3(boundsOfPlot.x,0,boundsOfPlot.yMax));
                 var tile=new Rect(pt.x,pt.y,rect.width*boundsOfPlot.width/bounds.width,rect.height*boundsOfPlot.height/bounds.height);
-                if(eye>=2)GUI.DrawTexture(tile,texture,ScaleMode.StretchToFill,false);else Fill(tile.x,tile.y,tile.width,tile.height,new Color(.53f,.53f,.51f));
+                if(eye>=2)GUI.DrawTexture(tile,texture,ScaleMode.StretchToFill,false);else Fill(tile.x,tile.y,tile.width,tile.height,new Color(.57f,.59f,.47f));
             }
             field.FlushStarterMap();
             if(mapPlot==0){
@@ -279,7 +291,12 @@ namespace Quadrifoglio
         {
             Fill(x-4,y+4,w+8,h+2,ink);
             Fill(x,y,w,h,paper);
-            Text(x+26,y+19,w-270,43,title,32,ink,true);
+            var wash=GUI.color; GUI.color=new Color(1,1,1,.24f);
+            GUI.DrawTextureWithTexCoords(new Rect(x,y,w,h),game.PaperGrain,new Rect(0,0,3,2));
+            GUI.color=wash;
+            Fill(x+9,y+9,3,h-18,new Color(.69f,.40f,.32f));
+            GUI.DrawTexture(new Rect(x+26,y+16,55,42),game.FarmStamp,ScaleMode.ScaleToFit);
+            Text(x+94,y+19,w-338,43,title,32,ink,true);
             Text(x+w-236,y+25,210,28,$"Balance    {HarvestLedger.Money(game.Ledger.Cents)}",20,ink,true,TextAnchor.MiddleRight);
             Fill(x+26,y+75,w-52,1,faint);
         }
@@ -346,7 +363,7 @@ namespace Quadrifoglio
         bool Button(float x,float y,float w,float h,string label,bool active)
         {
             var r = new Rect(x,y,w,h);
-            var color = active ? (r.Contains(pointer) ? faint : ink) : new Color(.72f,.71f,.68f);
+            var color = active ? (r.Contains(pointer) ? faint : ink) : new Color(.79f,.76f,.67f);
             Fill(x,y,w,h,color);
             bool clicked = active && pendingClick && Event.current.type == EventType.Repaint && r.Contains(clickPoint);
             if (clicked) pendingClick = false;

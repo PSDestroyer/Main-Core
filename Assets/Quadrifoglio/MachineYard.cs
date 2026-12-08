@@ -20,8 +20,8 @@ namespace Quadrifoglio
         public MachineYard(Farmyard yard,Transform eyes)
         {
             root=yard.transform;
-            body=yard.Paint(new(.52f,.29f,.20f));trim=yard.Paint(new(.82f,.74f,.59f));
-            rubber=yard.Paint(new(.16f,.16f,.15f));steel=yard.Paint(new(.48f,.49f,.47f));paint=yard.Paint(new(.71f,.50f,.26f));
+            body=yard.Paintbox.Get(Pigment.Tile);trim=yard.Paintbox.Get(Pigment.Linen);
+            rubber=yard.Paintbox.Get(Pigment.Ink);steel=yard.Paintbox.Get(Pigment.Iron);paint=yard.Paintbox.Get(Pigment.Shutter);
             var brush=Group("Brush cutter display",new(-8.5f,0,13.8f));rigs[3]=brush;offers.Add(brush,FarmStation.Brush);
             Box(brush,"Tool stand",new(0,.5f,0),new(1.65f,1,.62f),rubber);
             var display=BuildBrush(brush,out _);display.localPosition=new(0,1.02f,0);display.localRotation=Quaternion.Euler(0,72,0);

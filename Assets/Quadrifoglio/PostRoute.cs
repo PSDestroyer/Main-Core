@@ -20,9 +20,10 @@ namespace Quadrifoglio
         public bool Accepted {get;private set;}
         public bool CacheFound {get;private set;}
         bool errandDone;
-        float until;
+        const float LineSeconds=7f;
+        float lineStart;
         string line;
-        public string Line=>Time.time<until?line:null;
+        public string Line=>Time.time-lineStart<LineSeconds?line:null;
         public bool OwnsPin(int i)=>album[i];
         public bool Tracking {get;private set;}
         public void ToggleTracking()=>Tracking=JobsDone<3 && !Tracking;
@@ -62,7 +63,8 @@ namespace Quadrifoglio
         public void AimAt(Collider hit)=>Aim=props.Hit(hit);
         void Say(string message,AudioClip clip)
         {
-            line=message;until=Time.time+7;
+            props.AdaMouth.Stop();
+            line=message;lineStart=Time.time;
             if(clip)voice.PlayOneShot(clip);
         }
         public bool Interact()
@@ -89,27 +91,39 @@ namespace Quadrifoglio
             }else Say($"{PinNames[pin]} pin collected   ·   {Pins}/5   ·   View the album in Tab / Post route.",paper);
             return true;
         }
+        internal void PresentSpeech(bool inField)
+        {
+            if(inField)props.AdaMouth.Present(Time.time-lineStart);
+            else props.AdaMouth.Rest();
+        }
+
+        void AdaSays(string words,AudioClip cue)
+        {
+            Say("Ada: "+words,cue);
+            props.AdaMouth.BeginLine(words,LineSeconds);
+        }
+
         void Talk()
         {
-            if(JobsDone==3){Say("Ada: The orchard packers never trusted banks. Try the loose brick under their bench.",paper);return;}
+            if(JobsDone==3){AdaSays("The orchard packers never trusted banks. Try the loose brick under their bench.",paper);return;}
             if(!Accepted){
                 Accepted=true;
-                Say(JobsDone switch{
-                    0=>"Ada: Hear that chewing? A kit's asleep in my mailbag. Bring six clovers to coax him out. I'll sew a pocket onto your basket.",
-                    1=>"Ada: The fingerpost at Mulberry Grove blew over. Stand it up for me? I've twenty cents for the trouble.",
-                    _=>"Ada: One last letter for the miller. Slip it into the red box below the windmill. I'll keep your delivery fee here."},paper);
+                AdaSays(JobsDone switch{
+                    0=>"Hear that chewing? A kit's asleep in my mailbag. Bring six clovers to coax him out. I'll sew a pocket onto your basket.",
+                    1=>"The fingerpost at Mulberry Grove blew over. Stand it up for me? I've twenty cents for the trouble.",
+                    _=>"One last letter for the miller. Slip it into the red box below the windmill. I'll keep your delivery fee here."},paper);
                 return;
             }
             if(JobsDone==0){
-                if(!ledger.TradeForPocket()){Say("Ada: Six stems from your basket should tempt him. Listen, he's eating the envelopes again.",paper);return;}
+                if(!ledger.TradeForPocket()){AdaSays("Six stems from your basket should tempt him. Listen, he's eating the envelopes again.",paper);return;}
                 props.FreeRabbit();
-                Say("Ada: Out you come, little stamp thief. There's your new pocket. Four more stems will fit.",coins);
+                AdaSays("Out you come, little stamp thief. There's your new pocket. Four more stems will fit.",coins);
             }
             else{
-                if(!errandDone){Say("Ada: "+Task,paper);return;}
+                if(!errandDone){AdaSays(Task,paper);return;}
                 int cents=JobsDone==1?20:35;ledger.Credit(cents);
-                Say(JobsDone==1?"Ada: The post cart can find the turn again. Here's your $0.20.":
-                    "Ada: Here's $0.35. Between us, the orchard packers used to hide their change under the packing bench.",coins);
+                AdaSays(JobsDone==1?"The post cart can find the turn again. Here's your $0.20.":
+                    "Here's $0.35. Between us, the orchard packers used to hide their change under the packing bench.",coins);
             }
             Accepted=false;errandDone=false;JobsDone++;if(JobsDone==3)Tracking=false;
         }

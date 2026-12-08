@@ -32,8 +32,7 @@ namespace Quadrifoglio
             for(int i=0;i<cover.Length;i++)
             {
                 int x=i%pixelsWide*4,z=i/pixelsWide*4;
-                byte shade=(byte)(x+z*columns>=count ? 65 : 134+Hash(i)%9);
-                cover[i]=new(shade,shade,shade,255);
+                cover[i]=CoverColour(i, x+z*columns>=count ? 16 : 0);
             }
             texture=new Texture2D(pixelsWide,height,TextureFormat.RGBA32,true){name=name+" coverage",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
             dirty=true; Flush();
@@ -68,13 +67,18 @@ namespace Quadrifoglio
             int z1=Mathf.Clamp(Mathf.CeilToInt((center.z+radius-Origin.z)/Pitch),0,Rows);
             return new(x0,z0,x1-x0,z1-z0);
         }
+        Color32 CoverColour(int pixel,int cutCount)
+        {
+            int x=pixel%pixelsWide,z=pixel/pixelsWide;
+            int fleck=(int)(Hash((x/7)+(z/3)*pixelsWide)%15)+(int)(Hash(pixel)%5)-9;
+            return new Color32((byte)(131+fleck+cutCount),(byte)(151+fleck-cutCount*3),(byte)(111+fleck-cutCount*2),255);
+        }
         public void Take(int id)
         {
             cut[id]=true; Harvested++;
             int pixel=id%Columns/4+id/Columns/4*pixelsWide;
             int amount=++harvestedPerPixel[pixel];
-            byte shade=(byte)(139-amount*5);
-            cover[pixel]=new(shade,shade,shade,255);
+            cover[pixel]=CoverColour(pixel,amount);
             dirty=true;
         }
         public void Flush()

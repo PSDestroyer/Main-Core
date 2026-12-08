@@ -28,7 +28,7 @@ namespace Quadrifoglio
         {
             StarterMap=new Texture2D(Columns,Rows,TextureFormat.RGBA32,false){name="Rabbit Fold coverage",filterMode=FilterMode.Point};
             var colors=new Color32[Columns*Rows];
-            for(int i=0;i<colors.Length;i++)colors[i]=new(143,143,143,255);
+            for(int i=0;i<colors.Length;i++)colors[i]=new(131,151,111,255);
             StarterMap.SetPixels32(colors);StarterMap.Apply(false);
             meshes[0] = PlantMesh(3);
             meshes[1] = PlantMesh(4);
@@ -198,43 +198,63 @@ namespace Quadrifoglio
         void MarkStarter(Transform t)
         {
             int i=t.GetSiblingIndex();if(i>=Columns*Rows)return;
-            StarterCut++;StarterMap.SetPixel(i%Columns,i/Columns,new Color(.22f,.22f,.22f));
+            StarterCut++;StarterMap.SetPixel(i%Columns,i/Columns,new Color32(147,103,79,255));
             starterMapDirty=true;
         }
         public void FlushStarterMap(){if(starterMapDirty){StarterMap.Apply(false);starterMapDirty=false;}}
 
         static Mesh PlantMesh(int leaves)
         {
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            void Face(Vector3 a, Vector3 b, Vector3 c)
-            {
-                int k = vertices.Count;
-                vertices.Add(a); vertices.Add(b); vertices.Add(c);
-                triangles.Add(k); triangles.Add(k+1); triangles.Add(k+2);
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();
+            var uv=new List<Vector2>();var triangles=new List<int>();
+            int Vertex(Vector3 pos,Vector3 normal,Vector2 tex){
+                int id=vertices.Count;vertices.Add(pos);normals.Add(normal.normalized);uv.Add(tex);return id;
             }
-            var crown = new Vector3(.025f,.23f,0);
-            for (int j = 0; j < 5; j++)
-            {
-                Vector3 a = Quaternion.Euler(0,j * 72,0) * Vector3.forward * .012f;
-                Vector3 b = Quaternion.Euler(0,(j+1) * 72,0) * Vector3.forward * .012f;
-                Face(a, crown + a, b); Face(b, crown + a, crown + b);
+            void Triangle(int a,int b,int c){triangles.Add(a);triangles.Add(b);triangles.Add(c);}
+
+            // Three progressively narrower rings describe the curved stalk.
+            const int sides=5;
+            var crown=new Vector3(.025f,.222f,.002f);
+            for(int ring=0;ring<3;ring++){
+                var pivot=ring==0?Vector3.zero:ring==1?new Vector3(.004f,.108f,-.006f):crown;
+                for(int k=0;k<sides;k++){
+                    float angle=k*2*Mathf.PI/sides;
+                    var radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                    Vertex(pivot+radial*(.010f-ring*.0017f),radial,new(.02f,.03f));
+                }
             }
-            Vector3[] outline = { new(0,0,0), new(-.075f,.012f,.082f), new(-.093f,.023f,.145f),
-                new(-.056f,.032f,.193f), new(-.025f,.028f,.198f), new(0,.020f,.172f),
-                new(.025f,.028f,.198f), new(.056f,.032f,.193f), new(.093f,.023f,.145f), new(.075f,.012f,.082f) };
-            for (int l = 0; l < leaves; l++)
-            {
-                var turn = Quaternion.Euler(0,l*360f/leaves,0);
-                Vector3 vein = crown + turn * new Vector3(0,.043f,.099f);
-                for (int j=0;j<outline.Length;j++)
-                {
-                    var a = crown + turn * outline[j]; var b = crown + turn * outline[(j+1)%outline.Length];
-                    Face(vein,a,b); Face(vein,b,a);
+            for(int k=0;k<sides;k++)for(int ring=0;ring<2;ring++){
+                int a=ring*sides+k,b=ring*sides+(k+1)%sides;
+                Triangle(a,a+sides,b);Triangle(b,a+sides,b+sides);
+            }
+
+            // Broad, rounded lobes with a cleft at the tip. The centre crease is painted on the surface.
+            Vector2[] rim={new(0,-.009f),new(-.041f,.035f),new(-.079f,.065f),new(-.103f,.102f),
+                new(-.105f,.135f),new(-.089f,.163f),new(-.067f,.179f),new(-.043f,.182f),
+                new(-.023f,.171f),new(0,.150f),new(.022f,.173f),new(.046f,.186f),
+                new(.071f,.180f),new(.094f,.161f),new(.105f,.133f),new(.102f,.099f),
+                new(.083f,.068f),new(.044f,.036f)};
+            for(int leaf=0;leaf<leaves;leaf++){
+                var turn=Quaternion.Euler(0,leaf*360f/leaves,0)*Quaternion.Euler(-8-leaf*3,0,(leaf%2==0?1:-1)*6);
+                var basePoint=crown+turn*new Vector3(0,0,.009f);
+                // A separate back surface lets the same material light a turned-over picked stem.
+                for(int face=0;face<2;face++){
+                    float sign=face==0?1:-1;
+                    int mid=Vertex(basePoint+turn*new Vector3(0,.029f,.09f),turn*(Vector3.up*sign),new(.5f,.47f));
+                    for(int k=0;k<rim.Length;k++){
+                        Vector2 r=rim[k];
+                        float y=.014f*Mathf.Sin(r.y*16)+.010f*r.y/.186f+.004f*Mathf.Abs(r.x)/.105f;
+                        var normal=new Vector3(r.x*.92f,1,(r.y-.085f)*1.3f)*sign;
+                        Vertex(basePoint+turn*new Vector3(r.x,y,r.y),turn*normal,new(.5f+r.x*4.42f,.024f+r.y*5.12f));
+                    }
+                    for(int k=0;k<rim.Length;k++){
+                        int a=mid+1+k,b=mid+1+(k+1)%rim.Length;
+                        if(face==0)Triangle(mid,a,b);else Triangle(mid,b,a);
+                    }
                 }
             }
             var mesh = new Mesh { name = $"{leaves}-leaf clover" };
-            mesh.SetVertices(vertices); mesh.SetTriangles(triangles,0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetNormals(normals);mesh.SetTriangles(triangles,0);
             return mesh;
         }
         void OnDestroy() { Meadows?.Dispose(); if(StarterMap)Destroy(StarterMap); foreach (var mesh in meshes) if (mesh) Destroy(mesh); }

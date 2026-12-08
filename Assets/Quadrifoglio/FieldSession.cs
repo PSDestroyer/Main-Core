@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Quadrifoglio
@@ -41,6 +39,8 @@ namespace Quadrifoglio
         public PostRoute Post {get;private set;}
         public PoweredHarvest Power {get;private set;}
         public CloverField Field => yard.Field;
+        internal Texture FarmStamp => yard.Paintbox.FarmStamp;
+        internal Texture PaperGrain => yard.Paintbox.Get(Pigment.Linen).mainTexture;
         public Vector3 PlayerPosition=>player.position;
         Camera eyes;
         Transform player;
@@ -60,13 +60,11 @@ namespace Quadrifoglio
         void Start()
         {
             eyes = Camera.main;
-            eyes.clearFlags = CameraClearFlags.SolidColor; eyes.backgroundColor = new Color(.72f,.72f,.72f);
-            eyes.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             eyes.fieldOfView = 67; eyes.nearClipPlane = .04f;
-            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.68f,.68f,.68f);
-            var light = FindFirstObjectByType<Light>();
-            if (light) { light.useColorTemperature = false; light.color = Color.white; light.intensity = 1.15f; }
             yard = gameObject.AddComponent<Farmyard>(); yard.Construct(fieldMaterial);
+            yard.Paintbox.LightScene(eyes,FindFirstObjectByType<Light>());
+            var cameraData=eyes.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            cameraData.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.FastApproximateAntialiasing;
             player = new GameObject("Player").transform; player.SetParent(transform,false);
             Story = new PromiseStory(this,yard,eyes,player,promiseCard,signedCard,tinSound,paperSound,bucketSound);
             player.position = Story.Spawn;
@@ -74,7 +72,7 @@ namespace Quadrifoglio
             motor.height = 1.65f; motor.center = Vector3.up*.825f; motor.radius = .25f; motor.stepOffset = .18f;
             eyes.transform.SetParent(player,false); eyes.transform.localPosition = Vector3.up*1.48f;
             eyes.transform.localRotation = Quaternion.Euler(pitch,0,0);
-            yard.Tools.AttachToCamera(eyes.transform,yard.Paint(new Color(.59f,.48f,.38f)));
+            yard.Tools.AttachToCamera(eyes.transform,yard.Paintbox.Get(Pigment.Ochre),yard.Paintbox.Get(Pigment.Shutter));
             Feedback = gameObject.AddComponent<HarvestFeedback>();
             Feedback.Initialize(eyes,yard.Tools,rhythm,pluckSound,rakeScrape,scytheSwish);
             Sale = new SaleFeedback(Ledger,yard,Story.FarmProps,eyes,saleCoins,gateClack,pluckSound,fodderThump);
@@ -82,6 +80,7 @@ namespace Quadrifoglio
             handling.playOnAwake=false;handling.volume=.29f;
             Post=new PostRoute(yard,Ledger,paperSound,saleCoins);
             Power=new PoweredHarvest(Ledger,yard,player,motor,eyes,Notify,FocusOn,DeliverCargo);
+            yard.Paintbox.LetterSigns(yard.transform);
             gameObject.AddComponent<FieldJournal>().Initialize(this);
             Story.Begin(StoryFilm.Homecoming);
         }
@@ -92,6 +91,7 @@ namespace Quadrifoglio
         {
             if (view == View.Pause) resumeView = ScreenMode;
             ScreenMode = view;
+            if(view!=View.Film)yard?.GrandpaMouth?.Rest();
             if(view!=View.Field)Power?.Suspend();
             rhythm.Reset();
             bool locked = view is View.Field or View.Film or View.Discovery;
@@ -186,6 +186,7 @@ namespace Quadrifoglio
 
         void LateUpdate()
         {
+            Post.PresentSpeech(ScreenMode==View.Field);
             if (ScreenMode is View.Field or View.Discovery || Story.Film==StoryFilm.Supper && ScreenMode==View.Film)
                 Sale.Tick(Time.deltaTime);
             bool showTool=ScreenMode==View.Field || ScreenMode==View.Discovery && rhythm.Age(Time.time)<ToolRhythm.Open;

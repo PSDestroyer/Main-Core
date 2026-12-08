@@ -5,7 +5,8 @@ namespace Quadrifoglio
 {
     public sealed class ToolRack
     {
-        readonly Material wood, iron;
+        readonly Material wood, iron, honed;
+        readonly Mesh blade;
         readonly GameObject[] held = new GameObject[3];
         readonly Dictionary<Collider, FieldTool> offers = new();
         Transform camera, thumb, fingers, sleeve;
@@ -18,11 +19,45 @@ namespace Quadrifoglio
         public Vector3 WorkingPoint { get; private set; }
 
 
-        public ToolRack(Material wood, Material iron)
+        public ToolRack(Material wood, Material iron, Material honed)
         {
             this.wood = wood;
             this.iron = iron;
+            this.honed = honed;
+            blade = BladeMesh();
         }
+
+        // Separate faces for the dark steel and its narrow freshly honed edge.
+        static Mesh BladeMesh()
+        {
+            var verts=new List<Vector3>(); var uv=new List<Vector2>();
+            var steel=new List<int>(); var edge=new List<int>();
+            const int segments=9;
+            Vector3 Point(int i,int corner){
+                float t=i/(float)segments, width=Mathf.Lerp(.095f,.003f,t*t);
+                float y=1.27f+.13f*Mathf.Sin(t*Mathf.PI)-.12f*t*t;
+                float z=-.06f*t;
+                return corner switch {
+                    0=>new(-.82f*t,y+width*.30f,z-.014f),
+                    1=>new(-.82f*t,y-width*.40f,z-.012f),
+                    2=>new(-.82f*t,y-width*.70f,z),
+                    _=>new(-.82f*t,y+width*.30f,z+.016f)
+                };
+            }
+            for(int i=0;i<segments;i++)for(int j=0;j<4;j++){
+                int k=verts.Count, next=(j+1)%4;
+                verts.Add(Point(i,j)); verts.Add(Point(i+1,j)); verts.Add(Point(i+1,next)); verts.Add(Point(i,next));
+                float u=i/(float)segments,v=(i+1)/(float)segments;
+                uv.Add(new(u,0));uv.Add(new(v,0));uv.Add(new(v,1));uv.Add(new(u,1));
+                var tris=j==1?edge:steel;
+                tris.Add(k);tris.Add(k+2);tris.Add(k+1);tris.Add(k);tris.Add(k+3);tris.Add(k+2);
+            }
+            var mesh=new Mesh{name="Honed scythe"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);
+            mesh.subMeshCount=2;mesh.SetTriangles(steel,0);mesh.SetTriangles(edge,1);mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        public void Dispose()=>Object.Destroy(blade);
 
         public bool TryGetOffer(Collider hit, out FieldTool tool) => offers.TryGetValue(hit, out tool);
 
@@ -46,6 +81,8 @@ namespace Quadrifoglio
             var root = new GameObject(HarvestLedger.ToolName(tool)).transform;
             root.SetParent(parent, false);
             Bar(root, "Shaft", Vector3.zero, Vector3.up * 1.28f, .055f, .055f, wood);
+            for(int i=0;i<2;i++)
+                Bar(root,"Ferrule",Vector3.up*(1.17f+i*.07f),Vector3.up*(1.20f+i*.07f),.066f,.066f,iron);
             if (tool == FieldTool.Rake)
             {
                 Bar(root,"Crossbar",new(-.32f,1.28f,0),new(.32f,1.28f,0),.045f,.05f,iron);
@@ -55,9 +92,12 @@ namespace Quadrifoglio
             else
             {
                 Bar(root,"Handle",new(0,.42f,0),new(.15f,.48f,-.04f),.05f,.05f,wood);
-                Bar(root,"Blade",new(0,1.26f,0),new(-.28f,1.32f,-.02f),.10f,.032f,iron);
-                Bar(root,"Blade",new(-.28f,1.32f,-.02f),new(-.58f,1.28f,-.04f),.075f,.028f,iron);
-                Bar(root,"Tip",new(-.58f,1.28f,-.04f),new(-.82f,1.16f,-.06f),.04f,.02f,iron);
+                Bar(root,"Blade",new(0,1.26f,0),new(-.28f,1.32f,-.02f),.10f,.032f,iron).GetComponent<Renderer>().enabled=false;
+                Bar(root,"Blade",new(-.28f,1.32f,-.02f),new(-.58f,1.28f,-.04f),.075f,.028f,iron).GetComponent<Renderer>().enabled=false;
+                Bar(root,"Tip",new(-.58f,1.28f,-.04f),new(-.82f,1.16f,-.06f),.04f,.02f,iron).GetComponent<Renderer>().enabled=false;
+                var forged=new GameObject("Curved steel"); forged.transform.SetParent(root,false);
+                forged.AddComponent<MeshFilter>().sharedMesh=blade;
+                forged.AddComponent<MeshRenderer>().sharedMaterials=new[]{iron,honed};
             }
             return root;
         }
@@ -89,14 +129,14 @@ namespace Quadrifoglio
             return t;
         }
 
-        public void AttachToCamera(Transform eye,Material glove)
+        public void AttachToCamera(Transform eye,Material glove,Material shirt)
         {
             camera=eye;
             var hand=new GameObject("Picking glove").transform;
             hand.SetParent(eye,false);
-            sleeve=RoundedPart(eye,"Work sleeve",Vector3.zero,Vector3.one,wood);
+            sleeve=RoundedPart(eye,"Work sleeve",Vector3.zero,Vector3.one,shirt);
             sleeve.gameObject.SetActive(false);
-            RoundedPart(hand,"Knitted cuff",new(.013f,-.009f,-.018f),new(.123f,.080f,.084f),glove);
+            RoundedPart(hand,"Knitted cuff",new(.013f,-.009f,-.018f),new(.123f,.080f,.084f),shirt);
             RoundedPart(hand,"Palm",new(-.009f,.004f,.048f),new(.116f,.064f,.14f),glove);
             fingers=new GameObject("Fingers").transform;
             fingers.SetParent(hand,false); fingers.localPosition=new(-.02f,.012f,.085f);

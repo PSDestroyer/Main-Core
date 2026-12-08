@@ -7,6 +7,7 @@ namespace Quadrifoglio
     public sealed class PostRouteProps
     {
         public readonly Transform Root;
+        internal SpeakingMouth AdaMouth {get;}
         readonly Material navy, linen, leather, brass, enamel, ink;
         readonly Dictionary<Collider,Stop> targets=new();
         readonly Farmyard host;
@@ -16,15 +17,16 @@ namespace Quadrifoglio
         {
             host=yard;
             Root=Group(yard.transform,"Ada's post route",Vector3.zero);
-            navy=yard.Paint(new(.22f,.28f,.35f));linen=yard.Paint(new(.86f,.79f,.64f));
-            leather=yard.Paint(new(.46f,.30f,.22f));brass=yard.Paint(new(.88f,.60f,.25f));
-            enamel=yard.Paint(new(.58f,.26f,.20f));ink=yard.Paint(new(.15f,.15f,.16f));
+            navy=yard.Paintbox.Get(Pigment.Shutter);linen=yard.Paintbox.Get(Pigment.Linen);
+            leather=yard.Paintbox.Get(Pigment.Timber);brass=yard.Paintbox.Get(Pigment.Ochre);
+            enamel=yard.Paintbox.Get(Pigment.Tile);ink=yard.Paintbox.Get(Pigment.Ink);
             var ada=Group(Root,"Ada",new(9.4f,0,8.15f));
             foreach(int side in new[]{-1,1}){
                 Part(ada,"Boot",new(side*.13f,.18f,-.01f),new(.19f,.36f,.25f),ink);
                 Part(ada,"Sleeve",new(side*.28f,1,0),new(.21f,.46f,.26f),navy,PrimitiveType.Capsule);}
             Part(ada,"Postal coat",new(0,.88f,0),new(.56f,.60f,.39f),navy,PrimitiveType.Capsule);
-            Part(ada,"Head",new(0,1.68f,0),new(.39f,.46f,.39f),linen,PrimitiveType.Sphere);
+            var head=Part(ada,"Head",new(0,1.68f,0),new(.39f,.46f,.39f),linen,PrimitiveType.Sphere);
+            AdaMouth=SpeakingMouth.Attach(head,-.15f,ink,enamel);
             Part(ada,"Cap",new(0,1.89f,0),new(.48f,.075f,.46f),navy,PrimitiveType.Cylinder);
             Part(ada,"Visor",new(0,1.87f,-.18f),new(.37f,.035f,.23f),ink);
             Part(ada,"Cap badge",new(0,1.92f,-.215f),new(.08f,.07f,.02f),brass);
