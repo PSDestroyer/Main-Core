@@ -10,13 +10,30 @@ namespace Quadrifoglio
         readonly List<Transform> plants = new();
         readonly List<Transform> neighbours = new();
         readonly Mesh[] meshes = new Mesh[2];
+        public const int Total=5000000;
+        public OuterMeadows Meadows { get; private set; }
+        public int Harvested { get; private set; }
+        public Texture2D StarterMap { get; private set; }
+        public int StarterCut { get; private set; }
+        bool starterMapDirty;
+        public Transform Sample => plants[plants[0]==Lucky?1:0];
+        Transform aim;
+        MeadowParcel aimedParcel;
+        int aimedId;
+        readonly List<int> candidates=new(48);
+        readonly List<Transform> visuals=new(48);
         public Transform Lucky { get; private set; }
 
         public void Sow(Material gray, Material green)
         {
+            StarterMap=new Texture2D(Columns,Rows,TextureFormat.RGBA32,false){name="Rabbit Fold coverage",filterMode=FilterMode.Point};
+            var colors=new Color32[Columns*Rows];
+            for(int i=0;i<colors.Length;i++)colors[i]=new(143,143,143,255);
+            StarterMap.SetPixels32(colors);StarterMap.Apply(false);
             meshes[0] = PlantMesh(3);
             meshes[1] = PlantMesh(4);
-            int luckyIndex = Random.Range(0, Columns * Rows);
+            int luckyIndex = Random.Range(0,Total);
+            Meadows=new OuterMeadows(GetComponentInParent<Farmyard>(),meshes[0],gray,luckyIndex-Columns*Rows);
             for (int i = 0; i < Columns * Rows; i++)
             {
                 bool lucky = i == luckyIndex;
@@ -37,14 +54,57 @@ namespace Quadrifoglio
                 plants.Add(t);
                 if (lucky) Lucky = t;
             }
+            if(Meadows.LuckyParcel!=null)
+            {
+                Lucky=Proxy("Quadrifoglio",meshes[1],green,true);
+                Lucky.position=Meadows.LuckyParcel.Position(Meadows.LuckyId);
+                Lucky.localScale=Vector3.one*.75f;
+                var hit=Lucky.gameObject.AddComponent<SphereCollider>();hit.isTrigger=true;hit.center=Vector3.up*.16f;hit.radius=.16f;
+            }
+            aim=Proxy("Aimed stem",meshes[0],gray,false);
         }
 
-        public bool Contains(Transform t) => t != null && t.parent == transform && t.gameObject.activeSelf;
+        public bool Contains(Transform t) => t && t.parent==transform && t.gameObject.activeSelf && t!=aim;
+        Transform Proxy(string name,Mesh mesh,Material mat,bool visible)
+        {
+            var t=new GameObject(name).transform;t.SetParent(transform,false);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=t.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mat;renderer.enabled=visible;
+            t.localScale=Vector3.one*.34f;return t;
+        }
+        public Transform AimAt(Vector3 point,Vector3 eye,float reach,bool tool)
+        {
+            var p=Meadows.At(point);
+            if(p==null)return NearestToGroundHit(point,eye,reach,tool?.53f:.19f);
+            point.y=0;int id=Meadows.Nearest(p,point,tool?.27f:.12f);
+            if(id<0 || (p.Position(id)+Vector3.up*.08f-eye).sqrMagnitude>reach*reach)return null;
+            aimedParcel=p;aimedId=id;
+            if(Meadows.IsLucky(p,id))return Lucky;
+            aim.position=p.Position(id);aim.rotation=p.Rotation(id);return aim;
+        }
+        public int Mow(Vector3 center,Vector3 forward,float width,float depth,int limit,out bool spotted)
+        {
+            int count=Meadows.Mow(center,forward,width,depth,limit,out spotted);
+            if(Mathf.Abs(center.x)<12+width && Mathf.Abs(center.z)<9+depth)
+            {
+                Vector3 side=new(forward.z,0,-forward.x);
+                foreach(var t in plants)
+                {
+                    if(!t.gameObject.activeSelf)continue;
+                    Vector3 d=t.position-center;
+                    if(Mathf.Abs(Vector3.Dot(side,d))>width || Mathf.Abs(Vector3.Dot(forward,d))>depth)continue;
+                    if(t==Lucky){spotted=true;continue;}
+                    if(count<limit){MarkStarter(t);t.gameObject.SetActive(false);count++;}
+                }
+            }
+            if(count>0)Meadows.Track(center,forward);
+            Harvested+=count;return count;
+        }
 
-        public Transform NearestToGroundHit(Vector3 hit, Vector3 eye, float reach)
+        public Transform NearestToGroundHit(Vector3 hit, Vector3 eye, float reach,float radius=.53f)
         {
             Transform nearest = null;
-            float best = .53f * .53f;
+            float best = radius*radius;
             foreach (var plant in plants)
             {
                 if (!plant.gameObject.activeSelf) continue;
@@ -59,7 +119,7 @@ namespace Quadrifoglio
         }
 
         // The rake follows the row away from the aimed stem; the scythe cuts across it.
-        static bool InStroke(FieldTool tool, Vector3 delta, Vector3 forward, float spread)
+        internal static bool InStroke(FieldTool tool, Vector3 delta, Vector3 forward, float spread)
         {
             if (tool == FieldTool.Hand) return delta.sqrMagnitude < 1.05f;
             float depth = Vector3.Dot(delta, forward);
@@ -68,41 +128,80 @@ namespace Quadrifoglio
             return Mathf.Abs(depth) <= .7f + spread * .5f && sideways <= 1.55f + spread;
         }
 
-        public bool Pick(Transform first, Vector3 eye, Vector3 forward, HarvestLedger ledger, List<Transform> picked, int rhythmBonus = 0)
+        // Preview and commit use the same selection, including the remaining basket space.
+        int Select(Transform first,Vector3 eye,Vector3 forward,HarvestLedger ledger,int bonus,out MeadowParcel parcel)
         {
-            int limit = ledger.HarvestLimit + rhythmBonus;
-            float spread = ledger.ToolLevel * .13f + rhythmBonus * .12f;
+            parcel=null;neighbours.Clear();candidates.Clear();
+            if(!first)return 0;
+            if(first==Lucky)return ledger.Equipped==FieldTool.Hand && Lucky.gameObject.activeSelf ? 1 : 0;
+            int limit=Mathf.Min(ledger.Capacity-ledger.Stems,ledger.HarvestLimit+bonus);
+            if(limit<=0)return 0;
+            if(first==aim){
+                parcel=aimedParcel;
+                if(parcel==null || !parcel.Standing(aimedId))return 0;
+                Meadows.ManualCandidates(parcel,aimedId,eye,forward,ledger,bonus,limit,candidates);
+                return Mathf.Min(limit,candidates.Count);
+            }
+            if(!Contains(first))return 0;
+            if(limit>1){
+                float reach=ledger.HarvestReach,spread=ledger.ToolLevel*.13f+bonus*.12f;
+                foreach(var t in plants){
+                    if(t==first || t==Lucky || !t.gameObject.activeSelf)continue;
+                    if(InStroke(ledger.Equipped,t.position-first.position,forward,spread) &&
+                        (t.position+Vector3.up*.2f-eye).sqrMagnitude<=reach*reach)neighbours.Add(t);
+                }
+                neighbours.Sort((a,b)=>(a.position-first.position).sqrMagnitude.CompareTo((b.position-first.position).sqrMagnitude));
+            }
+            return Mathf.Min(limit,neighbours.Count+1);
+        }
+
+        public void Preview(Transform first,Vector3 eye,Vector3 forward,HarvestLedger ledger,int bonus,List<Vector3> marks)
+        {
+            marks.Clear();
+            int count=Select(first,eye,forward,ledger,bonus,out var parcel);
+            for(int i=0;i<count;i++){
+                if(parcel!=null)marks.Add(parcel.Position(candidates[i])+Vector3.up*.095f);
+                else{
+                    var stem=i==0?first:neighbours[i-1];
+                    marks.Add(stem.position+Vector3.up*(.27f*stem.lossyScale.y));
+                }
+            }
+        }
+
+        public bool Pick(Transform first,Vector3 eye,Vector3 forward,HarvestLedger ledger,List<Transform> picked,int rhythmBonus=0)
+        {
             picked.Clear();
-            if (!Contains(first)) return false;
-            if (first != Lucky && !ledger.StoreStem()) return false;
-            Take(first, picked);
-            if (first == Lucky) return true;
-            if (limit == 1 || ledger.Stems == ledger.Capacity) return false;
-            float reach = ledger.HarvestReach;
-            neighbours.Clear();
-            foreach (var t in plants)
-            {
-                if (t.gameObject.activeSelf && InStroke(ledger.Equipped, t.position - first.position, forward, spread) &&
-                    (t.position + Vector3.up * .2f - eye).sqrMagnitude <= reach * reach) neighbours.Add(t);
+            int count=Select(first,eye,forward,ledger,rhythmBonus,out var parcel);
+            if(count==0)return false;
+            if(first==Lucky){
+                if(Meadows.LuckyParcel!=null)Meadows.Take(Meadows.LuckyParcel,Meadows.LuckyId);
+                Take(Lucky,picked);return true;
             }
-            neighbours.Sort((a,b) => (a.position-first.position).sqrMagnitude.CompareTo((b.position-first.position).sqrMagnitude));
-            int taken = 1;
-            foreach (var t in neighbours)
-            {
-                if (taken >= limit || ledger.Stems == ledger.Capacity) break;
-                Take(t, picked);
-                if (t == Lucky) return true;
-                ledger.StoreStem();
-                taken++;
+            for(int i=0;i<count;i++){
+                if(!ledger.StoreStem())break;
+                if(parcel==null){Take(i==0?first:neighbours[i-1],picked);continue;}
+                int id=candidates[i];
+                if(visuals.Count<=i)visuals.Add(Proxy("Harvested stem",meshes[0],Sample.GetComponent<Renderer>().sharedMaterial,false));
+                var proxy=visuals[i];proxy.SetPositionAndRotation(parcel.Position(id),parcel.Rotation(id));
+                picked.Add(proxy);Meadows.Take(parcel,id);Harvested++;
             }
+            if(picked.Count>0)Meadows.Track(first.position,forward);
             return false;
         }
 
-        static void Take(Transform plant, List<Transform> picked)
+        void Take(Transform plant, List<Transform> picked)
         {
-            picked.Add(plant);
+            MarkStarter(plant);Harvested++;picked.Add(plant);
             plant.gameObject.SetActive(false);
         }
+
+        void MarkStarter(Transform t)
+        {
+            int i=t.GetSiblingIndex();if(i>=Columns*Rows)return;
+            StarterCut++;StarterMap.SetPixel(i%Columns,i/Columns,new Color(.22f,.22f,.22f));
+            starterMapDirty=true;
+        }
+        public void FlushStarterMap(){if(starterMapDirty){StarterMap.Apply(false);starterMapDirty=false;}}
 
         static Mesh PlantMesh(int leaves)
         {
@@ -138,6 +237,6 @@ namespace Quadrifoglio
             mesh.SetVertices(vertices); mesh.SetTriangles(triangles,0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             return mesh;
         }
-        void OnDestroy() { foreach (var mesh in meshes) if (mesh) Destroy(mesh); }
+        void OnDestroy() { Meadows?.Dispose(); if(StarterMap)Destroy(StarterMap); foreach (var mesh in meshes) if (mesh) Destroy(mesh); }
     }
 }

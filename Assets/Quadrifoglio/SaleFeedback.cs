@@ -18,7 +18,7 @@ namespace Quadrifoglio
         readonly AudioSource counterAudio, troughAudio;
         readonly AudioClip coins, wood, leaves, landing;
         float age;
-        int handCount, cartCount, diners;
+        int handCount, cartCount, diners, delivered;
         bool running, clinked, landed;
         public string Receipt { get; private set; }
         public float ReceiptOpacity => running ? Mathf.Clamp01((2.4f-age)/.35f) : 0;
@@ -58,21 +58,21 @@ namespace Quadrifoglio
             return source;
         }
 
-        public void Begin(int hand,int cart,int payment,bool firstDelivery)
+        public void Begin(int hand,int cart,int payment,bool firstDelivery,int bulk=0)
         {
             if(running) Finish();
-            handCount=hand; cartCount=cart;
+            handCount=hand; cartCount=cart;delivered=hand+cart+bulk;
             set.Hay.gameObject.SetActive(false);
             if(firstDelivery)
             {
                 for(int i=0;i<set.Hay.childCount;i++)
-                    set.Hay.GetChild(i).gameObject.SetActive(i<hand+cart);
+                    set.Hay.GetChild(i).gameObject.SetActive(i<delivered);
             }
             age=0; landed=false; clinked=false; running=true;
-            Receipt=$"{hand+cart} {(hand+cart==1?"clover":"clovers")}  ·  +{HarvestLedger.Money(payment)}";
+            Receipt=$"{delivered:N0} {(delivered==1?"clover":"clovers")}  ·  +{HarvestLedger.Money(payment)}";
             System.Array.Clear(released,0,released.Length);
             basket.gameObject.SetActive(hand>0);
-            diners=firstDelivery ? 0 : hand+cart>=LargeDelivery ? 2 : 1;
+            diners=firstDelivery ? 0 : delivered>=LargeDelivery ? 2 : 1;
             System.Array.Sort(rabbits,(a,b)=>a.DistanceTo(set.MangerPosition).CompareTo(b.DistanceTo(set.MangerPosition)));
             for(int i=0;i<diners;i++) rabbits[i].Start(set.MangerPosition,i);
             if(cart>0) counterAudio.PlayOneShot(wood,.8f);
@@ -105,7 +105,7 @@ namespace Quadrifoglio
             if(!landed && age>=.60f)
             {
                 landed=true;
-                troughAudio.PlayOneShot(handCount+cartCount>=LargeDelivery ? landing : leaves,.62f);
+                troughAudio.PlayOneShot(delivered>=LargeDelivery ? landing : leaves,.62f);
             }
             if(!clinked && age>=.33f)
             {

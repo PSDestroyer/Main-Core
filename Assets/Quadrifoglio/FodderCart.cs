@@ -51,10 +51,12 @@ namespace Quadrifoglio
             return obj.transform;
         }
 
+        public int Capacity { get; set; }=80;
+        public float HaulFactor {get;set;}=1;
         public void ShowLoad(int stems)
         {
             pile.gameObject.SetActive(stems>0);
-            float height=.64f*stems/HarvestLedger.CartCapacity;
+            float height=.64f*stems/Capacity;
             pile.localScale=new(.84f,height,1);
             pile.localPosition=new(0,.51f+height*.5f,0);
         }
@@ -66,8 +68,8 @@ namespace Quadrifoglio
             Vector3 offset=player.position + player.forward*1.32f - transform.position;
             offset.y=0;
             Vector3 before=transform.position;
-            axle.Move(Vector3.ClampMagnitude(offset,5.5f*dt) + Vector3.down*(2f*dt));
-            transform.rotation=Quaternion.RotateTowards(transform.rotation,player.rotation,300f*dt);
+            axle.Move(Vector3.ClampMagnitude(offset,5.5f*dt*HaulFactor) + Vector3.down*(2f*dt));
+            transform.rotation=Quaternion.RotateTowards(transform.rotation,player.rotation,300f*dt*HaulFactor);
             Vector3 moved=transform.position-before;
             foreach(var wheel in wheels) wheel.Rotate(Vector3.up,Vector3.Dot(moved,transform.forward)*180f,Space.Self);
             if (Vector3.Distance(player.position,transform.position)>3.2f) Pushing=false;

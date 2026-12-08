@@ -69,6 +69,7 @@ namespace Quadrifoglio
             new("In my sister's handwriting", "“Debt settled.”", 4)
         };
         Line[] Lines => Film switch { StoryFilm.Homecoming=>Opening, StoryFilm.Grandpa=>Lesson, StoryFilm.Supper=>Supper, _=>Ending };
+        public bool AutoAdvance {get;set;}=true;
         public string Speaker => Lines[shot].Speaker;
         public string Caption => Lines[shot].Words;
         public Vector3 Spawn => set.Spawn;
@@ -113,7 +114,7 @@ namespace Quadrifoglio
             float t=Mathf.Clamp01(elapsed/Lines[shot].Duration);
             Pose(t);
             if (skip) { if(Film==StoryFilm.Supper) game.Sale.Finish(); Finish(); return; }
-            if (t<1 && !(next && elapsed>.15f)) return;
+            if (!(AutoAdvance && t>=1) && !(next && elapsed>.15f)) return;
             if (Film==StoryFilm.Supper && shot==0) game.Sale.Finish();
             Pose(1);
             if (shot+1==Lines.Length) Finish();

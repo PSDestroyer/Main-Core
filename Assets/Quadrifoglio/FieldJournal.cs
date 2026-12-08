@@ -9,9 +9,17 @@ namespace Quadrifoglio
         GUIStyle type;
         readonly Color paper = new(.9f,.89f,.86f), ink = new(.13f,.13f,.12f), faint = new(.39f,.39f,.37f);
         readonly Color overlay = new(.065f,.065f,.065f,.84f);
+        readonly Color honey=new(.97f,.76f,.43f), track=new(.32f,.31f,.29f);
         float width, height;
         Vector2 pointer, clickPoint;
-        bool pendingClick, toolSkills;
+        bool pendingClick;
+        int page,mapPlot;
+        static readonly string[] ShortNames={"Grove","Orchard","Mill","Meadow"};
+        static readonly string[] MapPages={"Overview","Rabbit Fold","Mulberry Grove","Old Orchard","Mill Rise","Long Meadow"};
+        static readonly Upgrade[][] Training={
+            new[]{Upgrade.Hand,Upgrade.Basket,Upgrade.Reach},new[]{Upgrade.Rake,Upgrade.Scythe,Upgrade.Rhythm},new[]{Upgrade.Stride,Upgrade.Hauling,Upgrade.Eye},
+            new[]{Upgrade.Brush,Upgrade.Mower,Upgrade.Tractor},new[]{Upgrade.Trailer,Upgrade.Unload}};
+        static readonly string[] Tabs={"Harvest","Tools","Character","Machinery","Trailer","Field map","Post route"};
         float Scale => Mathf.Min(Screen.width / 960f, Screen.height / 560f);
 
         void Update()
@@ -58,13 +66,20 @@ namespace Quadrifoglio
         void Hud()
         {
             var ledger = game.Ledger;
+            RouteDialogue();
             Fill(20,20,340,63,overlay);
             Text(34,26,255,24,"QUADRIFOGLIO",19,Color.white,true);
             Text(34,53,319,22,game.Story.Objective,14,Color.white);
-            Fill(width-236,20,216,63,overlay);
-            Text(width-221,29,110,23,$"Basket   {ledger.Stems} / {ledger.Capacity}",16,Color.white,true);
-            Text(width-112,29,76,23,HarvestLedger.Money(ledger.Cents),16,Color.white,true,TextAnchor.MiddleRight);
-            Text(width-221,55,196,22,game.Story.Location,14,Color.white);
+            Fill(width-329,20,309,63,overlay);
+            Text(width-315,29,168,23,$"Basket   {ledger.Stems} / {ledger.Capacity}",16,Color.white,true);
+            Text(width-145,29,111,23,HarvestLedger.Money(ledger.Cents),16,Color.white,true,TextAnchor.MiddleRight);
+            Text(width-315,54,288,22,game.Bearing,14,Color.white);
+            Meter(width-315,77,279,3,(float)ledger.Stems/ledger.Capacity);
+            foreach(var point in game.StrokeMarks){
+                var v=game.ProjectMark(point);if(v.z<=0 || v.x<=0 || v.x>=1 || v.y<=0 || v.y>=1)continue;
+                float mx=v.x*width,my=(1-v.y)*height;
+                Fill(mx-2,my-2,5,5,overlay);Fill(mx-1,my-1,3,3,honey);
+            }
             Fill(width/2-2,height/2-2,4,4,ink); Fill(width/2-1,height/2-1,2,2,Color.white);
             float opacity = game.Feedback.CountOpacity;
             if (opacity > 0f)
@@ -74,24 +89,111 @@ namespace Quadrifoglio
                 Text(width/2+13,y+1,48,24,count,17,new Color(0,0,0,opacity),true);
                 Text(width/2+12,y,48,24,count,17,new Color(1,1,1,opacity),true);
             }
-            if (game.BeatReady)
-                Text(width/2-90,height/2+13,180,23,"Swing now",16,Color.white,true,TextAnchor.MiddleCenter);
+            float phase=game.RhythmPhase;
+            if(phase>=0){
+                float x=width*.5f-41,y=height*.5f+17;
+                Fill(x-2,y-2,86,9,overlay);
+                Fill(x,y,82,5,track);
+                float window=82*ToolRhythm.Open/ToolRhythm.Close;
+                Fill(x+window,y,82-window,5,honey);
+                Fill(x+phase*80,y-2,2,9,Color.white);
+                if(game.BeatReady)Text(x-40,y+6,162,21,"Swing now",15,Color.white,true,TextAnchor.MiddleCenter);
+            }
             if (ledger.OwnsCart)
             {
-                Fill(width-236,84,216,28,overlay);
-                Text(width-221,87,202,22,$"Cart   {ledger.CartLoad} / {HarvestLedger.CartCapacity}",15,Color.white);
+                Fill(width-329,84,309,32,overlay);
+                Meter(width-315,110,279,3,(float)ledger.CartLoad/ledger.CartCapacity);
+                Text(width-315,87,285,22,$"Cart   {ledger.CartLoad} / {ledger.CartCapacity}",15,Color.white);
             }
-            if (!string.IsNullOrEmpty(game.Prompt)) Banner(height*.61f,game.Prompt);
-            if (!string.IsNullOrEmpty(game.Notice)) Banner(91,game.Notice);
-            if (ledger.Owns(FieldTool.Rake) || ledger.Owns(FieldTool.Scythe))
+            if (!string.IsNullOrEmpty(game.Prompt)) ActionPrompt();
+            if (!string.IsNullOrEmpty(game.Notice)) Banner(game.Ledger.OwnsCart && game.Sale.ReceiptOpacity>0?146:118,game.Notice);
+            if(game.Power.Powered)
             {
-                string tools = "1  Hand" + (ledger.Owns(FieldTool.Rake) ? "     2  Rake" : "") + (ledger.Owns(FieldTool.Scythe) ? "     3  Scythe" : "");
-                Fill(20,height-81,414,30,overlay);
-                Text(32,height-77,396,22,$"{tools}       ·       Equipped: {HarvestLedger.ToolName(ledger.Equipped)}",14,Color.white);
+                Fill(20,height-84,830,31,overlay);
+                Meter(32,height-56,806,3,game.Power.Reserve);
+                Text(32,height-81,810,24,game.Power.Status,16,game.Power.Reserve<.12f?new Color(1,.74f,.42f):Color.white,true);
             }
-            Fill(20,height-47,785,29,overlay);
-            Text(32,height-42,769,21,"WASD  Move     Shift  Run     Click  Harvest     E  Interact     Tab  Skills     Esc  Pause",14,Color.white);
+            else if (ledger.Owns(FieldTool.Rake) || ledger.Owns(FieldTool.Scythe) || ledger.Owns(FieldTool.Brush))
+            {
+                string tools = "1  Hand" + (ledger.Owns(FieldTool.Rake) ? "     2  Rake" : "") + (ledger.Owns(FieldTool.Scythe) ? "     3  Scythe" : "") + (ledger.Owns(FieldTool.Brush) ? "     4  Brush cutter" : "");
+                Fill(20,height-81,620,30,overlay);
+                Text(32,height-77,600,22,$"{tools}       ·       Equipped: {HarvestLedger.ToolName(ledger.Equipped)}",14,Color.white);
+            }
+            string controls=game.Power.Mounted?"W/S  Drive     A/D  Steer     Hold click  Cut     Q  Ignition     G  Step down":
+                game.Power.Powered?"WASD  Move     Hold click  Cut     Q  Ignition     1  Hand":
+                game.PushingCart?"WASD  Push cart     F  Park":"WASD  Move     Shift  Run";
+            if(game.Power.CanPour)controls+="     Hold R  Pour can";
+            controls+="     Tab  Journal     Esc  Pause";
+            float controlWidth=Mathf.Min(width-40,controls.Length*7.8f+24);
+            Fill(20,height-47,controlWidth,29,overlay);
+            Text(32,height-43,controlWidth-18,21,controls,14,Color.white);
         }
+
+        void Meter(float x,float y,float w,float h,float value)
+        {
+            Fill(x,y,w,h,track);
+            if(value>0)Fill(x,y,w*Mathf.Clamp01(value),h,honey);
+        }
+
+        void ActionPrompt()
+        {
+            string label=game.Prompt;
+            int split=label.IndexOf('·');
+            string key=split<0?"":label.Substring(0,split).Trim();
+            bool action=key is "E" or "F" or "G" or "Q" or "1" or "Click" or "Hold E" or "Hold R" or "Hold click";
+            if(action)label=label.Substring(split+1).Trim();
+            if(game.StrokeMarks.Count>1)label+=$"   ·   {game.StrokeMarks.Count} stems";
+            bool pump=game.Power.Station==FarmStation.Pump;
+            float keyWidth=action?Mathf.Max(26,key.Length*8+14):0;
+            type.fontSize=16;type.fontStyle=FontStyle.Normal;
+            float w=Mathf.Clamp(type.CalcSize(new GUIContent(label)).x+keyWidth+(action?36:24),80,width-48);
+            float x=(width-w)/2,y=height*.61f;
+            Fill(x,y,w,34,overlay);
+            if(action){
+                Fill(x+6,y+5,keyWidth,24,honey);
+                Text(x+6,y+5,keyWidth,24,key,14,ink,true,TextAnchor.MiddleCenter);
+            }
+            Text(x+keyWidth+(action?13:7),y,w-keyWidth-(action?18:14),34,label,16,Color.white,false,TextAnchor.MiddleCenter);
+            if(game.Power.Unloading)Meter(x,y+32,w,3,game.Power.UnloadProgress);
+            else if(pump){
+                Meter(x,y+32,w,3,game.Power.PumpLevel(Keyboard.current!=null && Keyboard.current.leftShiftKey.isPressed));
+                if(game.Power.SpentAtPump>0)Text(x,y+37,w,20,"Petrol  −"+HarvestLedger.Money(game.Power.SpentAtPump),15,Color.white,true,TextAnchor.MiddleCenter);
+            }
+        }
+        void RouteBook(float x,float y)
+        {
+            var post=game.Post;
+            Text(x,y,365,24,$"Ada's errands    {post.JobsDone}/3",18,ink,true);
+            Text(x,y+30,365,27,post.Title,19,ink,true);
+            type.wordWrap=true;
+            Text(x,y+65,350,57,post.Task,16,ink,false,TextAnchor.UpperLeft);
+            type.wordWrap=false;
+            Text(x,y+126,358,26,post.Reward,15,faint);
+            if(post.JobsDone<3){
+                if(Button(x,y+161,189,32,post.Tracking?"Stop tracking errand":"Track Ada’s errand",true))game.TrackPost();
+            }
+            if(post.CacheFound)Text(x+(post.JobsDone<3?198:0),y+162,174,30,"Carrot fund  ·  $0.27",14,ink);
+            Fill(x+373,y+2,1,188,faint);
+            Text(x+390,y,430,25,$"Enamel pins    {post.Pins}/5",18,ink,true);
+            for(int i=0;i<PostRoute.PinNames.Length;i++)
+            {
+                bool found=post.OwnsPin(i);
+                Text(x+390,y+29+i*25,126,24,(found?"✓  ":"·  ")+PostRoute.PinNames[i],15,found?ink:faint,found);
+                Text(x+519,y+29+i*25,303,24,PostRoute.PinHints[i],15,faint);
+            }
+            Text(x+390,y+163,430,25,post.Pins==5?"Set complete  ·  +25 cm reach applied":"Complete the set for +25 cm picking reach.",15,ink,true);
+        }
+        void RouteDialogue()
+        {
+            string line=game.Post.Line;
+            if(line==null)return;
+            float x=width/2-350,y=height-159;
+            Fill(x,y,700,59,overlay);
+            type.wordWrap=true;
+            Text(x+14,y+3,672,53,line,16,paper,false,TextAnchor.MiddleCenter);
+            type.wordWrap=false;
+        }
+
         void SaleReceipt()
         {
             float alpha=game.Sale.ReceiptOpacity;
@@ -103,29 +205,74 @@ namespace Quadrifoglio
 
         void Banner(float y,string message)
         {
-            Fill(width/2-270,y,540,32,overlay);
-            Text(width/2-265,y+4,530,24,message,16,Color.white,false,TextAnchor.MiddleCenter);
+            float w=Mathf.Min(width-46,Mathf.Max(540,message.Length*8.6f));
+            Fill((width-w)/2,y,w,32,overlay);
+            Text((width-w)/2+4,y+4,w-8,24,message,16,Color.white,false,TextAnchor.MiddleCenter);
         }
 
         void Journal()
         {
             float x = (width-876)/2, y = (height-418)/2;
-            PaperPanel(x,y,876,418,"Skills");
-            if (Button(x+26,y+87,173,34,"Harvest & Haul",toolSkills)) toolSkills=false;
-            if (Button(x+210,y+87,173,34,"Tools & Rhythm",!toolSkills)) toolSkills=true;
-            if (toolSkills)
-            {
-                UpgradeColumn(x+26,y+141,Upgrade.Rake,"Rake","Extra stems per stroke · wider row");
-                UpgradeColumn(x+315,y+141,Upgrade.Scythe,"Scythe","Extra stems per swing · wider cut");
-                UpgradeColumn(x+604,y+141,Upgrade.Rhythm,"Rhythm","Click on “Swing now” for +2 stems");
+            PaperPanel(x,y,876,418,page==6?"Post route":page==5?"Field map":"Skills");
+            for(int i=0;i<Tabs.Length;i++)
+                if(Button(x+26+i*119,y+87,113,34,Tabs[i],i!=page))page=i;
+            if(page==6) RouteBook(x+26,y+137);
+            else if(page==5) Map(x+26,y+137);
+            else for(int i=0;i<Training[page].Length;i++){
+                var item=Training[page][i];
+                string description=item switch{
+                    Upgrade.Hand=>"Stems picked per click",Upgrade.Basket=>"Stems you can carry",Upgrade.Reach=>"Picking distance",
+                    Upgrade.Rake=>"Extra stems per stroke",Upgrade.Scythe=>"Stems per swing beyond grip",Upgrade.Rhythm=>"Link swings and brush-cutter turns",
+                    Upgrade.Stride=>"Walking speed",Upgrade.Hauling=>"Cart capacity and pushing speed",Upgrade.Eye=>"Read your last pass and uncut patches",
+                    Upgrade.Brush=>"Brush cutter throughput",Upgrade.Mower=>"Mower width and throughput",Upgrade.Tractor=>"Header width and throughput",
+                    Upgrade.Trailer=>"Stems per trailer",_=>"Seconds to empty a trailer"};
+                UpgradeColumn(x+26+i*289,y+141,item,HarvestLedger.SkillName(item),description);}
+            Footer(x,y+56,876,page==6 ? "Look at a find or speak to Ada with E." : page==5 ? $"{game.Field.Harvested:N0} / {CloverField.Total:N0} harvested" :
+                "Buy equipment at the workshop beyond the rabbit pen.","Back to field   [Tab]");
+        }
+
+        void Map(float x,float y)
+        {
+            var world=game.Field.Meadows;var pos=game.PlayerPosition;
+            int eye=game.Ledger.Level(Upgrade.Eye);
+            for(int i=0;i<MapPages.Length;i++)
+                if(Button(x,y+i*30,170,26,MapPages[i],i!=mapPlot))mapPlot=i;
+            var rect=new Rect(x+186,y,440,185);
+            Fill(rect.x,rect.y,rect.width,rect.height,faint);
+            var field=game.Field;var fold=new Rect(-9.15f,-6.71f,18.3f,13.42f);
+            var p=mapPlot>=2?world.Parcels[mapPlot-2]:null;
+            var bounds=mapPlot==0?new Rect(-18,-20,486,272):p==null?fold:p.Bounds;
+            Vector2 Pixel(Vector3 v)=>new(rect.x+(v.x-bounds.x)/bounds.width*rect.width,
+                rect.yMax-(v.z-bounds.y)/bounds.height*rect.height);
+            void Tile(Rect boundsOfPlot,Texture texture){
+                var pt=Pixel(new Vector3(boundsOfPlot.x,0,boundsOfPlot.yMax));
+                var tile=new Rect(pt.x,pt.y,rect.width*boundsOfPlot.width/bounds.width,rect.height*boundsOfPlot.height/bounds.height);
+                if(eye>=2)GUI.DrawTexture(tile,texture,ScaleMode.StretchToFill,false);else Fill(tile.x,tile.y,tile.width,tile.height,new Color(.53f,.53f,.51f));
             }
-            else
-            {
-                UpgradeColumn(x+26,y+141,Upgrade.Hand,"Hand","Stems picked per click");
-                UpgradeColumn(x+315,y+141,Upgrade.Basket,"Basket","Stems you can carry");
-                UpgradeColumn(x+604,y+141,Upgrade.Reach,"Reach","How far you can reach");
-            }
-            Footer(x,y+56,876,"Aim at a tool at the stall and press E to buy it.","Back to field   [Tab]");
+            field.FlushStarterMap();
+            if(mapPlot==0){
+                Tile(fold,field.StarterMap);
+                for(int n=0;n<world.Parcels.Length;n++){
+                    var parcel=world.Parcels[n];Tile(parcel.Bounds,parcel.Map);
+                    var mid=Pixel(new Vector3(parcel.Bounds.center.x,0,parcel.Bounds.center.y));
+                    Text(mid.x-32,mid.y-9,64,18,ShortNames[n],12,Color.white,true,TextAnchor.MiddleCenter);}
+            }else Tile(bounds,p==null?field.StarterMap:p.Map);
+            bool Inside(Vector3 v)=>bounds.Contains(new Vector2(v.x,v.z));
+            if(eye>=1 && world.HasTrack && Inside(world.LastEnd) && Inside(world.LastStart)){
+                var a=Pixel(world.LastStart);var b=Pixel(world.LastEnd);
+                int dots=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(a,b)/2));
+                for(int i=0;i<=dots;i++){var dot=Vector2.Lerp(a,b,i/(float)dots);
+                    Fill(dot.x-1,dot.y-1,3,3,new Color(.96f,.75f,.40f));}}
+            if(Inside(pos)){var pin=Pixel(pos);Fill(pin.x-3,pin.y-3,6,6,Color.white);}
+            int cut=mapPlot==0?field.Harvested:p==null?field.StarterCut:p.Harvested;
+            int total=mapPlot==0?CloverField.Total:p==null?660:p.Count;
+            Text(x+644,y,174,35,MapPages[mapPlot],19,ink,true);
+            Text(x+644,y+39,178,27,$"{cut:N0} cut",15,ink);
+            Text(x+644,y+65,178,27,$"{total-cut:N0} standing",15,ink);
+            Text(x+644,y+106,178,22,"White dot · You",14,faint);
+            Text(x+644,y+129,178,22,eye>=1?"Gold line · Last pass":"Keen Eye I · Last pass",14,faint);
+            Text(x+644,y+152,178,22,eye>=2?"Pale · Uncut patches":"Keen Eye II · Patches",14,faint);
+            if(mapPlot>0 && Button(x+644,y+180,176,27,game.GuidedPlot==mapPlot?"Clear destination":"Guide to entrance",true))game.GuideToPlot(mapPlot);
         }
 
         void PaperPanel(float x,float y,float w,float h,string title)
@@ -156,13 +303,13 @@ namespace Quadrifoglio
             Text(x,y+72,249,42,quantity,item==Upgrade.Rhythm ? 22 : 26,ink,true);
             Text(x,y+120,249,22,$"Level {ledger.Level(item)} of {ledger.MaxLevel(item)}",14,faint);
             if (!ledger.CanTrain(item))
-                Button(x,y+151,246,37,item switch { Upgrade.Scythe => "Requires the scythe", Upgrade.Rhythm => "Requires a rake or scythe", _ => "Requires the rake" },false);
+                Button(x,y+151,246,37,item switch { Upgrade.Scythe => "Requires the scythe", Upgrade.Rhythm => "Requires a harvesting tool", Upgrade.Hauling=>"Requires the cart",Upgrade.Brush=>"Requires the brush cutter",Upgrade.Mower=>"Requires the mower",Upgrade.Tractor or Upgrade.Trailer or Upgrade.Unload=>"Requires the tractor", _ => "Requires the rake" },false);
             else if (ledger.Maxed(item)) Button(x,y+151,246,37,"Max level",false);
             else
             {
                 int cost = ledger.Price(item);
                 bool affordable = ledger.Cents >= cost;
-                string label = affordable ? $"Buy   ·   {HarvestLedger.Money(cost)}" : $"Insufficient funds   ·   {HarvestLedger.Money(cost)}";
+                string label = affordable ? $"Buy   ·   {HarvestLedger.Money(cost)}" : $"{HarvestLedger.Money(cost)}  ·  Need {HarvestLedger.Money(cost-ledger.Cents)} more";
                 if (Button(x,y+151,246,37,label,affordable)) game.Buy(item);
             }
         }
@@ -170,7 +317,7 @@ namespace Quadrifoglio
         void Subtitles()
         {
             Fill(0,0,width,25,overlay);
-            Text(width-350,0,328,25,"Space   Next line       Enter   Skip scene",13,Color.white,false,TextAnchor.MiddleRight);
+            Text(width-515,0,493,25,$"T   Auto-advance {(game.Story.AutoAdvance?"on":"off")}       Space   Next line       Enter   Skip scene",13,Color.white,false,TextAnchor.MiddleRight);
             Fill(0,height-102,width,102,overlay);
             float left=(width-850)/2;
             Text(left,height-93,850,25,game.Story.Speaker,16,paper,true);

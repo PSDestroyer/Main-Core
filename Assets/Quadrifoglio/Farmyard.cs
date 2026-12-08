@@ -14,6 +14,7 @@ namespace Quadrifoglio
         public CloverField Field { get; private set; }
         public FodderCart Cart { get; private set; }
         public ToolRack Tools { get; private set; }
+        public Transform Ground {get;private set;}
         public Transform Plot { get; private set; }
         public Vector3 ToolCounter => new(-4.2f, 0, 8.3f);
         public Vector3 Counter => new(1, 0, 8.3f);
@@ -47,12 +48,19 @@ namespace Quadrifoglio
             surface = fieldMaterial;
             var soil = Shade(.32f); var stone = Shade(.47f); var wood = Shade(.37f);
             var chalk = Shade(.78f); var charcoal = Shade(.19f);
-            Box("Ground",new(0,-.21f,0),new(95,.4f,95),stone,true);
+            Ground=Box("Ground",new(150,-.21f,85),new(1000,.4f,650),stone,true).transform;
             Plot = Box("Clover plot",new(0,-.045f,0),new(18.9f,.09f,13.9f),soil,true).transform;
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Fence",new(side*11.7f,.53f,.5f),new(.13f,.14f,21),wood,true);
-                if (side > 0) Box("Fence",new(0,.53f,11),new(23.4f,.14f,.13f),wood,true);
+                if(side<0) Box("Fence",new(side*11.7f,.53f,.5f),new(.13f,.14f,21),wood,true);
+                else {
+                    Box("Fence",new(11.7f,.53f,-5.7f),new(.13f,.14f,8.6f),wood,true);
+                    Box("Fence",new(11.7f,.53f,8f),new(.13f,.14f,6),wood,true);
+                }
+                if (side > 0) {
+                    Box("Fence",new(-5.1f,.53f,11),new(13.2f,.14f,.13f),wood,true);
+                    Box("Fence",new(10.5f,.53f,11),new(2.4f,.14f,.13f),wood,true);
+                }
                 else
                 {
                     Box("Fence",new(-8.75f,.53f,-10),new(5.9f,.14f,.13f),wood,true);
@@ -124,6 +132,40 @@ namespace Quadrifoglio
             fieldObject.transform.SetParent(transform,false);
             Field = fieldObject.AddComponent<CloverField>();
             Field.Sow(Shade(.61f),Paint(new Color(.08f,.82f,.23f)));
+            MeadowLandmarks(wood,chalk,stone);
+        }
+
+        void MeadowLandmarks(Material wood,Material chalk,Material stone)
+        {
+            foreach(var p in Field.Meadows.Parcels)
+            {
+                var entry=p.Origin+new Vector3(.7f,0,-.8f);
+                Box("Field sign",entry+Vector3.up*1.25f,new(3.4f,.64f,.13f),wood);
+                Box("Post",entry+Vector3.up*.65f,new(.12f,1.3f,.12f),wood);
+                Sign(p.Name.ToUpperInvariant(),entry+new Vector3(0,1.28f,-.08f),.095f);
+            }
+            for(int i=0;i<6;i++){
+                var p=new Vector3(14+i*8.5f,0,25);
+                Shape("Mulberry trunk",PrimitiveType.Cylinder,p+Vector3.up*1.65f,new(.56f,1.65f,.56f),wood);
+                Shape("Mulberry canopy",PrimitiveType.Sphere,p+Vector3.up*3.4f,new(5.2f,3.4f,4.4f),stone);
+            }
+            for(int i=0;i<7;i++){
+                var bale=Shape("Hay bale",PrimitiveType.Cylinder,new(148+i*11,.9f,57),new(1.8f,1.05f,1.8f),wood);
+                bale.transform.rotation=Quaternion.Euler(0,i*7,90);
+            }
+            for(int i=0;i<14;i++){
+                var p=new Vector3(69+i%7*14,0,55+i/7*3.5f);
+                Box("Orchard trunk",p+Vector3.up*1.5f,new(.45f,3,.45f),wood);
+                Shape("Fruit tree",PrimitiveType.Sphere,p+Vector3.up*3,new(4,3.2f,4),stone);}
+            var mill=new Vector3(29,0,56);
+            Shape("Mill bank",PrimitiveType.Sphere,mill,new(12,3.8f,6),stone);
+            Shape("Mill tower",PrimitiveType.Cylinder,mill+Vector3.up*4.8f,new(2.8f,4,2.8f),chalk);
+            var hub=mill+new Vector3(0,7,-1.49f);
+            for(int i=0;i<4;i++){
+                var rot=Quaternion.Euler(0,0,i*90+25);
+                var blade=Box("Mill sail",hub+rot*(Vector3.up*1.78f),new(.53f,3.5f,.11f),wood);blade.transform.rotation=rot;}
+            var sign= new Vector3(7.6f,1.35f,10.6f);
+            Box("Workshop sign",sign,new(3.2f,.62f,.12f),wood);Sign("MACHINERY  /  PETROL",sign+Vector3.back*.07f,.078f);
         }
 
         void ConstructToolStall(Material wood, Material dark)

@@ -6,7 +6,7 @@ namespace Quadrifoglio
     public sealed class PromiseSet
     {
         public readonly Vector3 House = new(-4.6f,1.75f,-12.4f);
-        public readonly Vector3 Flat = new(85f,0,0);
+        public readonly Vector3 Flat = new(-1200f,0,0);
         public Vector3 Spawn => House + new Vector3(0,.08f,.62f);
         public Transform ShownCard, Card, Lid, Rabbit, Bucket, Arm, Basket, LessonStem, Hay, FridgeCard, Pressed, FridgeClover, Cover;
         public GameObject Apartment;
@@ -136,7 +136,7 @@ namespace Quadrifoglio
             Rabbit=yard.Rabbit; Rabbit.position=PailPosition+Vector3.up*.28f;
             var trough=Group("Rabbit manger",root,MangerPosition);
             Part("Trough",trough,new(0,.21f,0),new(.88f,.32f,.55f),plank);
-            var sample=yard.Field.transform.GetChild(yard.Field.Lucky.GetSiblingIndex()==0?1:0);
+            var sample=yard.Field.Sample;
             Hay=Group("Fresh clover",trough,new(0,.405f,0));
             for(int i=0;i<9;i++)
             {

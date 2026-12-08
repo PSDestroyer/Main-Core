@@ -169,9 +169,11 @@ namespace Quadrifoglio
             }
         }
 
+        readonly Queue<GameObject> stubble=new();
         void LeaveStubble(Stem stem)
         {
-            var stub=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            var stub=stubble.Count>=160 ? stubble.Dequeue() : GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            stubble.Enqueue(stub);
             stub.name="Cut stalk"; stub.transform.SetParent(transform,false);
             stub.GetComponent<Collider>().enabled=false;
             stub.GetComponent<Renderer>().sharedMaterial=stem.Visual.GetComponent<Renderer>().sharedMaterial;
