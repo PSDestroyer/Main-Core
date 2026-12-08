@@ -7,7 +7,7 @@ namespace Quadrifoglio
     {
         public const float ContactStart = .075f, ContactEnd = .235f, Open = .26f, Close = .56f;
         public FieldTool Tool { get; private set; }
-        public bool Reverse { get; private set; }
+        internal float HandTempo=1;
         public bool Armed { get; private set; }
         public int Stroke { get; private set; }
         float last = float.NegativeInfinity;
@@ -17,7 +17,6 @@ namespace Quadrifoglio
             Armed && Tool==tool && Age(now)>=Open && Age(now)<=Close;
         public void Record(float now, FieldTool tool, int rank, bool linked)
         {
-            Reverse=tool==FieldTool.Scythe && linked && !Reverse;
             Tool=tool;
             last=now;
             Stroke++;

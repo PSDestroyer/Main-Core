@@ -1,5 +1,6 @@
 Shader "Quadrifoglio/Postcard Sky"
 {
+    Properties { _Night ("Evening wash", Range(0,1)) = 0 }
     SubShader
     {
         Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
@@ -11,6 +12,7 @@ Shader "Quadrifoglio/Postcard Sky"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            float _Night;
             struct Varyings { float4 positionCS : SV_POSITION; float3 ray : TEXCOORD0; };
             Varyings Vert(float4 pos : POSITION)
             {
@@ -59,16 +61,35 @@ Shader "Quadrifoglio/Postcard Sky"
                 float rim=Cloud(longitude+.0015,d.y-.013);
                 float3 cotton=lerp(float3(.76,.80,.88),float3(1,.97,.88),smoothstep(-.16,.18,rim));
                 sky=lerp(sky,cotton,smoothstep(-.012,.018,cloud)*smoothstep(.05,.15,d.y));
+                float2 compass=float2(sin(a),cos(a));
+                float hillWash=Noise(compass*21.+float2(d.y*41.,d.y*28.));
                 float ridge=.10+.030*sin(5*a+.8)+.023*sin(9*a)+.011*sin(19*a);
-                sky=lerp(sky,float3(.66,.69,.81),1-smoothstep(ridge-.001,ridge+.001,d.y));
+                sky=lerp(sky,float3(.70,.70,.76)+.032*(hillWash-.5),1-smoothstep(ridge-.001,ridge+.001,d.y));
                 float middle=.066+.025*sin(6*a-.7)+.011*sin(14*a);
-                sky=lerp(sky,float3(.49,.62,.68),1-smoothstep(middle-.001,middle+.001,d.y));
+                // Broken lines of poplars follow the ridge. The farm plots below follow its slope.
+                float cells=longitude*252.;
+                float bunch=Noise(compass*17.+4.);
+                float height=smoothstep(.54,.72,bunch)*(.001+.010*Hash(float2(floor(cells),41)));
+                float crown=saturate(1.-abs(frac(cells)-.5)*3.);
+                float treeLine=middle+height*crown;
+                float3 olive=lerp(float3(.48,.60,.62),float3(.58,.65,.63),hillWash);
+                float parcels=Noise(compass*26.+(middle-d.y)*float2(73.,129.));
+                olive+=float3(.036,.028,.006)*(smoothstep(.44,.55,parcels)-.5);
+                sky=lerp(sky,olive,1-smoothstep(treeLine-.0008,treeLine+.0008,d.y));
                 float low=.026+.018*sin(7*a)+.012*sin(16*a+.7);
                 float field=smoothstep(.47,.51,Noise(float2(sin(a)*12+cos(a)*6,d.y*38+cos(a)*2)));
-                sky=lerp(sky,lerp(float3(.51,.61,.51),float3(.70,.71,.52),field),1-smoothstep(low-.001,low+.001,d.y));
+                float furrow=.5+.5*cos((d.y+.018*sin(8*a))*1450.);
+                float3 stubble=lerp(float3(.54,.61,.49),float3(.76,.70,.49),field);
+                stubble+=.024*field*(furrow-.5)+.035*(hillWash-.5);
+                sky=lerp(sky,stubble,1-smoothstep(low-.001,low+.001,d.y));
+                float moon = 1-smoothstep(.014,.019,distance(d,normalize(float3(.28,.32,.90))));
+                float3 dusk = sky*float3(.33,.42,.61)+float3(.035,.035,.075);
+                sky=lerp(sky,lerp(dusk,float3(.94,.91,.73),moon),_Night);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     sky=SRGBToLinear(sky);
                 #endif
+                // The part of the sky dome below the horizon meets the fog at the far edge of the farm.
+                sky=lerp(sky,unity_FogColor.rgb,smoothstep(.003,.08,-d.y));
                 return half4(sky,1);
             }
             ENDHLSL

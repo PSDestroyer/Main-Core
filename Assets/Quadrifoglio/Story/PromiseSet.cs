@@ -3,17 +3,29 @@ using UnityEngine;
 namespace Quadrifoglio
 {
     // Physical sets and articulated props for the four story sequences.
+    [System.Serializable]
     public sealed class PromiseSet
     {
+        PromiseSet(){}
+
         public readonly Vector3 House = new(-4.6f,1.75f,-12.4f);
         public readonly Vector3 Flat = new(-1200f,0,0);
         public Vector3 Spawn => House + new Vector3(0,.08f,.62f);
-        public Transform ShownCard, Card, Lid, Rabbit, Bucket, Arm, Basket, LessonStem, Hay, FridgeCard, Pressed, FridgeClover, Cover;
+        public Transform ShownCard, Card, Lid, Arm, Basket, PlacingHand, PracticeStem, LessonStem, FridgeCard, Pressed, FridgeClover, Cover;
         public GameObject Apartment;
-        public readonly Vector3 PailPosition = new(2.98f,0,9.51f), MangerPosition = new(3.44f,0,8.31f);
+        [SerializeField] Transform farmBucket,foldBucket,farmHay,foldHay;
+        [field: SerializeField] internal Transform Feeder {get;private set;}
+        public Transform Rabbit=>Feeder==yard.FoldDish?yard.FoldRabbit:yard.Rabbit;
+        public Transform Bucket=>Feeder==yard.FoldDish?foldBucket:farmBucket;
+        public Transform Hay=>Feeder==yard.FoldDish?foldHay:farmHay;
+        public Vector3 PailPosition=>Bucket.position;
+        // The rabbit noses the bail from the ground before hopping over to the dish.
+        public static Vector3 BesidePail(Vector3 p)=>p+new Vector3(.60f,0,-.15f);
+        public Vector3 MangerPosition=>Feeder.position;
+        internal void FeedAt(Transform dish)=>Feeder=dish;
         readonly Transform root;
         readonly Material timber, plank, ink, ivory, metal, leaf, clay;
-        readonly Farmyard yard;
+        [SerializeField] Farmyard yard;
 
         public PromiseSet(Farmyard yard, Texture2D drawing, Texture2D signed)
         {
@@ -83,8 +95,9 @@ namespace Quadrifoglio
             for(int i=0;i<5;i++)
             {
                 float a=i*1.25f;
-                Part("Mulberry bough",h,new(-1.55f+Mathf.Sin(a)*1.48f,3.65f+.24f*Mathf.Sin(a*2),-.5f+Mathf.Cos(a)*1.4f),
+                var bough=Part("Mulberry bough",h,new(-1.55f+Mathf.Sin(a)*1.48f,3.65f+.24f*Mathf.Sin(a*2),-.5f+Mathf.Cos(a)*1.4f),
                     new(2.65f,1.56f,2.2f),leaf,PrimitiveType.Sphere);
+                bough.localRotation=Quaternion.Euler(0,i*57,0);yard.MulberryBough(bough);
             }
             Part("Platform",h,new(0,-.105f,0),new(4.8f,.21f,3.8f),plank,solid:true);
             for(int i=-5;i<=5;i++)
@@ -98,6 +111,13 @@ namespace Quadrifoglio
             }
             Part("Back wall",h,new(0,1.1f,-1.85f),new(4.8f,2.2f,.14f),plank,solid:true);
             Part("Roof",h,new(0,2.48f,-.15f),new(5.1f,.13f,4),clay);
+            for(int s=-1;s<=1;s+=2){
+                Part("Window awning rail",h,new(s*2.32f,1.61f,-.04f),new(.095f,.09f,3.54f),timber);
+                for(int k=0;k<5;k++){
+                    var shingle=Part("Roof batten",h,new(s*(.27f+k*.50f),2.57f,-.15f),new(.042f,.042f,4.02f),timber);
+                    shingle.localRotation=Quaternion.Euler(0,s*.3f,0);
+                }
+            }
             Part("Door lintel",h,new(0,2.22f,1.84f),new(2.48f,.13f,.15f),plank);
             // Two sets of pencil marks share the left jamb.
             for(int i=0;i<6;i++)
@@ -112,11 +132,21 @@ namespace Quadrifoglio
             var penny=Part("Bent penny",h,new(.635f,.918f,-1.18f),new(.097f,.009f,.097f),clay,PrimitiveType.Cylinder);
             penny.localRotation=Quaternion.Euler(0,0,8);
             Lid=Group("Tin hinge",h,new(0,.92f,-1.60f));
-            Part("Biscuit tin lid",Lid,new(0,0,.48f),new(1.45f,.055f,.96f),metal);
+            var lid=Part("Biscuit tin lid",Lid,new(0,0,.48f),new(1.45f,.055f,.96f),metal);
+            lid.GetComponent<MeshFilter>().sharedMesh=yard.Paintbox.Castings.Enamel;
+            var transfer=yard.Paintbox.Plate(FarmPlate.Workshop,Lid,new(0,.031f,.48f),1.04f,.52f);
+            transfer.localRotation=Quaternion.Euler(90,180,0);
             Card=CardFace(h,new(0,.927f,-1.12f),art);
             // The top of the drawing points away from a reader standing in front of the bench.
             Card.localRotation=Quaternion.Euler(90,180,0);
             Pressed=CloverOnCard(Card); Pressed.gameObject.SetActive(false);
+            PlacingHand=Group("Hand placing the keepsake",h,Vector3.zero);
+            var glove=yard.Paintbox.Get(Pigment.Ochre);
+            Part("Palm",PlacingHand,new(.155f,.065f,.02f),new(.14f,.085f,.12f),glove,PrimitiveType.Sphere);
+            Part("Sleeve",PlacingHand,new(.30f,.082f,.03f),new(.23f,.13f,.14f),yard.Paintbox.Get(Pigment.Serge),PrimitiveType.Sphere);
+            Part("Index finger",PlacingHand,new(.065f,.042f,-.014f),new(.12f,.033f,.038f),glove,PrimitiveType.Sphere);
+            Part("Thumb",PlacingHand,new(.069f,.024f,.023f),new(.11f,.037f,.040f),glove,PrimitiveType.Sphere);
+            PlacingHand.gameObject.SetActive(false);
             Cover=Group("Front cover hinge",Card,new(-.56f,0,0));
             Part("Card cover",Cover,new(.56f,0,-.025f),new(1.12f,.70f,.012f),clay);
             Cover.gameObject.SetActive(false);
@@ -126,18 +156,25 @@ namespace Quadrifoglio
         {
             var grandpa=yard.Grandpa;
             Arm=Group("Grandpa's picking arm",grandpa,new(.28f,.73f,-.04f));
-            Part("Sleeve",Arm,new(.10f,-.15f,-.10f),new(.22f,.39f,.23f),yard.Paintbox.Get(Pigment.Shutter),PrimitiveType.Capsule);
+            Part("Sleeve",Arm,new(.10f,-.15f,-.10f),new(.212f,.235f,.228f),ivory,PrimitiveType.Capsule);
             Part("Hand",Arm,new(.12f,-.39f,-.20f),new(.16f,.18f,.19f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
             Part("Index finger",Arm,new(.12f,-.456f,-.282f),new(.055f,.083f,.075f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
-            Part("Other sleeve",grandpa,new(-.32f,.42f,-.05f),new(.23f,.34f,.26f),yard.Paintbox.Get(Pigment.Shutter),PrimitiveType.Capsule);
-            Bucket=Group("Rabbit's pail",root,PailPosition);
+            Part("Rolled work cuff",Arm,new(.12f,-.325f,-.165f),new(.188f,.094f,.19f),ivory,PrimitiveType.Sphere);
+            Part("Left cuff",grandpa,new(-.33f,.246f,-.08f),new(.204f,.115f,.215f),ivory,PrimitiveType.Sphere);
+            Part("Resting hand",grandpa,new(-.33f,.152f,-.099f),new(.167f,.215f,.173f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
+            Part("Resting thumb",grandpa,new(-.271f,.15f,-.153f),new(.072f,.118f,.071f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
+            Part("Other sleeve",grandpa,new(-.32f,.42f,-.05f),new(.224f,.25f,.228f),ivory,PrimitiveType.Capsule);
+            Feeder=yard.Dish;
+            farmBucket=Group("Rabbit's pail",root,Farmyard.DishSite+new Vector3(-.48f,0,1.33f));
             Part("Pail",Bucket,new(0,.22f,0),new(.65f,.22f,.65f),metal,PrimitiveType.Cylinder);
             Part("Dark interior",Bucket,new(0,.446f,0),new(.55f,.007f,.55f),ink,PrimitiveType.Cylinder);
-            Rabbit=yard.Rabbit; Rabbit.position=PailPosition+Vector3.up*.28f;
-            var trough=Group("Rabbit manger",root,MangerPosition);
-            Part("Trough",trough,new(0,.21f,0),new(.88f,.32f,.55f),plank);
+            Rabbit.position=BesidePail(PailPosition);
+            foldBucket=Object.Instantiate(farmBucket,root);
+            foldBucket.position=Farmyard.FoldDishSite+new Vector3(-.38f,0,1.25f);
+            yard.FoldRabbit.position=BesidePail(foldBucket.position);
+            var trough=yard.Dish;
             var sample=yard.Field.Sample;
-            Hay=Group("Fresh clover",trough,new(0,.405f,0));
+            farmHay=Group("Fresh clover",trough,new(0,.255f,0));
             for(int i=0;i<9;i++)
             {
                 var stem=Group("Fodder stem",Hay,new((i%3-1)*.18f,-.03f,i/3*.09f-.10f));
@@ -146,11 +183,29 @@ namespace Quadrifoglio
                 CopyStem(stem,sample);
             }
             Hay.gameObject.SetActive(false);
+            foldHay=Object.Instantiate(farmHay,yard.FoldDish,false);
+            Feeder=yard.FoldDish;
             Basket=Group("Picking basket",root,new(.24f,1.06f,8.75f));
             Part("Basket base",Basket,new(0,.12f,0),new(.47f,.12f,.36f),plank,PrimitiveType.Cylinder);
             Part("Basket opening",Basket,new(0,.244f,0),new(.39f,.006f,.30f),timber,PrimitiveType.Cylinder);
             for (int i=0;i<3;i++)
                 Part("Woven band",Basket,new(0,.055f+i*.069f,0),new(.482f,.012f,.374f),timber,PrimitiveType.Cylinder);
+            for(int i=0;i<6;i++){
+                var band=Part("Basket binding "+(i+1),Basket,new(0,.035f+i*.037f,0),new(.494f,.006f,.382f),
+                    i%2==0?yard.Paintbox.Get(Pigment.Linen):yard.Paintbox.Get(Pigment.Orchard),PrimitiveType.Cylinder);
+                band.gameObject.SetActive(false);
+            }
+            for(int i=0;i<18;i++){
+                float a=i*2*Mathf.PI/18;
+                var foot=new Vector3(.229f*Mathf.Cos(a),.023f,.177f*Mathf.Sin(a));
+                var lip=new Vector3(.239f*Mathf.Cos(a+.045f),.225f,.185f*Mathf.Sin(a+.045f));
+                var reed=Part("Willow rib",Basket,(foot+lip)*.5f,new(.012f,(lip-foot).magnitude,.012f),plank);
+                reed.localRotation=Quaternion.FromToRotation(Vector3.up,lip-foot);
+            }
+            for(int side=-1;side<=1;side+=2){
+                Part("Handle tab",Basket,new(side*.235f,.212f,0),new(.013f,.057f,.046f),yard.Paintbox.Get(Pigment.Leather));
+                Part("Handle rivet",Basket,new(side*.244f,.215f,0),Vector3.one*.021f,yard.Paintbox.TurnedBrass,PrimitiveType.Sphere);
+            }
             for (int i=0;i<12;i++)
             {
                 float a=i*Mathf.PI/12, b=(i+1)*Mathf.PI/12;
@@ -166,6 +221,11 @@ namespace Quadrifoglio
                 stem.localRotation=Quaternion.Euler(0,i*45,0);
                 CopyStem(stem,sample);
                 if(i==1) LessonStem=stem;
+                else {
+                    PracticeStem=stem;
+                    var hit=stem.gameObject.AddComponent<SphereCollider>();
+                    hit.center=Vector3.up*.20f;hit.radius=.21f;hit.isTrigger=true;
+                }
             }
         }
 

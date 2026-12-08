@@ -14,7 +14,7 @@ namespace Quadrifoglio
             public Transform Visual;
             public Vector3 Root, Scale;
             public Quaternion Rotation, Bent;
-            public float Start, Contact;
+            public float Start, Contact,Tempo;
             public int Stroke, Index;
             public FieldTool Tool;
             public Vector3 Sweep;
@@ -24,9 +24,9 @@ namespace Quadrifoglio
 
         readonly List<Stem> moving = new(24);
         readonly Stack<MeshFilter> available = new();
-        Camera eyes;
-        AudioSource[] voices;
-        AudioClip pluck, rake, scythe;
+        [SerializeField] Camera eyes;
+        [SerializeField] AudioSource[] voices;
+        [SerializeField] AudioClip pluck, rake, scythe;
         ToolRack tools;
         ToolRhythm rhythm;
         int nextVoice;
@@ -36,6 +36,7 @@ namespace Quadrifoglio
         public float CountOpacity => Mathf.Clamp01((lastPick + .60f - Time.time) / .28f);
         public bool RevealingLucky => Time.time < revealUntil;
 
+        internal void BindTools(ToolRack rack,ToolRhythm beat){tools=rack;rhythm=beat;}
         public void Initialize(Camera camera,ToolRack tools,ToolRhythm rhythm,AudioClip pluck,AudioClip rake,AudioClip scythe)
         {
             eyes=camera; this.tools=tools; this.rhythm=rhythm;
@@ -63,10 +64,9 @@ namespace Quadrifoglio
             {
                 var plant = picked[i];
                 var tool=rhythm.Tool;
-                Vector3 direction=tool==FieldTool.Scythe ? Vector3.ProjectOnPlane(eyes.transform.right,Vector3.up)
-                    : Vector3.ProjectOnPlane(eyes.transform.position-plant.position,Vector3.up);
-                direction.Normalize();
-                if(tool==FieldTool.Scythe && rhythm.Reverse) direction=-direction;
+                Vector3 direction=tool==FieldTool.Hand
+                    ? Vector3.ProjectOnPlane(eyes.transform.position-plant.position,Vector3.up).normalized
+                    : tools.StrokeDirection;
                 var axis=Vector3.Cross(Vector3.up,direction);
                 if(axis.sqrMagnitude<.001f) axis=eyes.transform.right;
                 float contact=tool==FieldTool.Hand ? .098f : ToolRhythm.Contact(tools.ContactFraction(plant.position));
@@ -74,7 +74,7 @@ namespace Quadrifoglio
                 moving.Add(new Stem {
                     Visual=BorrowVisual(plant), Root=plant.position, Scale=plant.lossyScale,
                     Rotation=plant.rotation, Bent=Quaternion.AngleAxis(tool==FieldTool.Scythe?72:32,axis)*plant.rotation,
-                    Start=lastPick, Contact=contact, Tool=tool, Index=i, Stroke=rhythm.Stroke, Sweep=direction, Lucky=special
+                    Start=lastPick, Tempo=tool==FieldTool.Hand && !special?rhythm.HandTempo:1, Contact=contact, Tool=tool, Index=i, Stroke=rhythm.Stroke, Sweep=direction, Lucky=special
                 });
                 if(special) revealUntil=lastPick+contact+LuckySeconds;
             }
@@ -87,7 +87,7 @@ namespace Quadrifoglio
             var source=voices[nextVoice];
             nextVoice=(nextVoice+1)%voices.Length;
             source.transform.position=root+Vector3.up*.2f;
-            source.pitch=Random.Range(.96f,1.05f);
+            source.pitch=Random.Range(.96f,1.05f)*(clip==rake?Mathf.Lerp(1,.78f,Mathf.InverseLerp(1,12,LastCount)):1);
             source.volume=volume; source.clip=clip; source.Play();
         }
 
@@ -108,12 +108,16 @@ namespace Quadrifoglio
             return visual.transform;
         }
 
+        int audibleBeat=-1;
         public void Present()
         {
+            if(rhythm.Ready(Time.time,rhythm.Tool) && tools.IsPresented && audibleBeat!=rhythm.Stroke){
+                audibleBeat=rhythm.Stroke;Sound(rhythm.Tool==FieldTool.Scythe?scythe:pluck,tools.WorkingPoint,.15f);
+            }
             for(int i=moving.Count-1;i>=0;i--)
             {
                 Stem stem=moving[i];
-                float age=Time.time-stem.Start;
+                float age=(Time.time-stem.Start)*stem.Tempo;
                 float sinceContact=age-stem.Contact;
                 if(sinceContact>=(stem.Lucky ? LuckySeconds : .45f))
                 {
@@ -160,6 +164,8 @@ namespace Quadrifoglio
                     Vector3 grip=stem.Stroke==rhythm.Stroke && tools.IsPresented ? tools.WorkingPoint : basket;
                     var bunch=eyes.transform.right*((stem.Index%5-2)*.032f)+eyes.transform.up*((stem.Index%3)*.015f);
                     root=Vector3.Lerp(root,grip+bunch,gather);
+                    if(stem.Tool==FieldTool.Hand)
+                        rotation=Quaternion.AngleAxis(13*(stem.Index%5-2)*gather,eyes.transform.forward)*rotation;
                     float collect=Mathf.SmoothStep(0,1,(sinceContact-.16f)/.26f);
                     root=Vector3.Lerp(root,basket,collect);
                     scale*=Mathf.Lerp(1,.48f,gather);

@@ -1,6 +1,6 @@
 namespace Quadrifoglio
 {
-    public enum Upgrade { Hand, Basket, Reach, Rake, Scythe, Rhythm, Stride, Hauling, Eye, Brush, Mower, Tractor, Trailer, Unload }
+    public enum Upgrade { Hand, Basket, Reach, Rake, Scythe, Rhythm, Stride, Hauling, Eye, Brush, Mower, Tractor, Trailer, Unload, QuickPicking }
     public enum FieldTool { Hand, Rake, Scythe, Brush, Mower, Tractor }
 
     public sealed class HarvestLedger
@@ -11,14 +11,14 @@ namespace Quadrifoglio
             new[] { 2, 3, 4, 5, 6, 7 }, new[] { 9, 14, 19, 25, 31, 34 }, new[] { 0, 1, 2 },
             new[]{100,112,128,146,165},new[]{80,400,2000,9000,32000},new[]{0,1,2},
             new[]{60,78,94,112,130,150},new[]{250,320,390,460,530,600},new[]{1000,1300,1600,1900,2200,2500},
-            new[]{25000,60000,120000,240000},new[]{6,4,2,1}
+            new[]{25000,60000,120000,240000},new[]{6,4,2,1},new[]{60,50,42}
         };
         static readonly int[][] Prices = {
             new[] { 10, 10, 12, 13, 15 }, new[] { 10, 25, 60, 280, 1900, 7500 }, new[] { 15, 35, 65 },
             new[] { 10, 12, 15, 18, 20 }, new[] { 40, 100, 200, 340, 430 }, new[] { 15, 30 },
             new[]{30,130,540,1250},new[]{60,420,2600,9500},new[]{120,1600},
             new[]{800,2400,4500,9500,12000},new[]{2500,8500,18000,29000,38000},new[]{15000,24000,45000,85000,140000},
-            new[]{9000,26000,65000},new[]{6000,12000,25000}
+            new[]{9000,26000,65000},new[]{6000,12000,25000},new[]{5,12}
         };
         readonly int[] levels = new int[Sizes.Length];
         readonly bool[] owned = { true, false, false, false, false, false };
@@ -56,7 +56,7 @@ namespace Quadrifoglio
         public int RhythmLevel => Level(Upgrade.Rhythm);
         public static Upgrade ToolSkill(FieldTool tool) => tool == FieldTool.Rake ? Upgrade.Rake : tool switch { FieldTool.Brush=>Upgrade.Brush,FieldTool.Mower=>Upgrade.Mower,FieldTool.Tractor=>Upgrade.Tractor,_=>Upgrade.Scythe };
         public static string SkillName(Upgrade item) => item switch {
-            Upgrade.Hand => "Grip", Upgrade.Rake => "Rake", Upgrade.Scythe => "Scythe",
+            Upgrade.QuickPicking => "Quick Picking", Upgrade.Hand => "Grip", Upgrade.Rake => "Rake", Upgrade.Scythe => "Scythe",
             Upgrade.Stride=>"Field Stride", Upgrade.Eye=>"Keen Eye", Upgrade.Brush=>"Brush cutter",
             Upgrade.Mower=>"Sickle-bar mower", Upgrade.Unload=>"Unloading", _=>item.ToString()
         };
@@ -77,7 +77,7 @@ namespace Quadrifoglio
         public int NextSize(Upgrade item) => Sizes[(int)item][Level(item) + 1]+RouteBonus(item);
         public int Price(Upgrade item) => Prices[(int)item][Level(item)];
         public static string Quantity(Upgrade item, int value) =>
-            item==Upgrade.Stride ? value+"%" : item==Upgrade.Unload ? value+" s" : item==Upgrade.Eye ? new[]{"Unaided","Last pass","Patch map"}[value] : item==Upgrade.Brush || item==Upgrade.Mower || item==Upgrade.Tractor ? value+"/s" : item == Upgrade.Reach ? $"{value / 100}.{value % 100:00} m" : value.ToString();
+            item==Upgrade.QuickPicking ? $"{value/100}.{value%100:00} s" : item==Upgrade.Stride ? value+"%" : item==Upgrade.Unload ? value+" s" : item==Upgrade.Eye ? new[]{"Unaided","Last pass","Patch map"}[value] : item==Upgrade.Brush || item==Upgrade.Mower || item==Upgrade.Tractor ? value+"/s" : item == Upgrade.Reach ? $"{value / 100}.{value % 100:00} m" : value.ToString();
 
         public bool StoreStem()
         {
@@ -160,13 +160,15 @@ namespace Quadrifoglio
         {
             fuel[(int)tool]=System.Math.Max(0,Fuel(tool)-Tank(tool)/540f*seconds*(throttle?1f:.075f));
         }
-        public int FillAtPump(FieldTool tool,bool can,int cents)
+        public int FillAtPump(FieldTool tool,bool can,int cents)=>FillAtPump(tool,can,cents,out _);
+        public int FillAtPump(FieldTool tool,bool can,int cents,out float delivered)
         {
+            delivered=0;
             float room=can ? (HasCan?CanCapacity-CanFuel:0) : (Owns(tool)?Tank(tool)-Fuel(tool):0);
             int cost=System.Math.Min(Cents,System.Math.Min(cents,(int)System.Math.Ceiling(System.Math.Max(0,room-.000001f)*FuelPrice)));
             if(cost<=0)return 0;
-            float liters=System.Math.Min(room,cost/(float)FuelPrice);
-            if(can)CanFuel+=liters;else fuel[(int)tool]+=liters;
+            delivered=System.Math.Min(room,cost/(float)FuelPrice);
+            if(can)CanFuel+=delivered;else fuel[(int)tool]+=delivered;
             Cents-=cost;return cost;
         }
         public float Pour(FieldTool tool,float liters)

@@ -1,7 +1,8 @@
 Shader "Quadrifoglio/Meadow Brush"
 {
     Properties { _Wind("Breeze",Float)=0.035
-        _Wash("Paint grain",2D)="white" {} }
+        _Wash("Paint grain",2D)="white" {}
+        [HideInInspector] _CoverDistance("Cover distance",Float)=0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -11,12 +12,17 @@ Shader "Quadrifoglio/Meadow Brush"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         TEXTURE2D(_Wash); SAMPLER(sampler_Wash);
         CBUFFER_START(UnityPerMaterial)
-        float _Wind;
+        float _Wind, _CoverDistance;
         CBUFFER_END
-        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; half4 tint:COLOR; float2 uv:TEXCOORD0; };
+        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; half4 tint:COLOR; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         float3 Bend(Attributes i)
         {
-            float3 p=TransformObjectToWorld(i.pos.xyz);
+            float3 local=i.pos.xyz;
+            if(_CoverDistance>0){
+                float3 root=TransformObjectToWorld(float3(0,0,0));
+                local*=1-smoothstep(_CoverDistance*.74,_CoverDistance,distance(root,_WorldSpaceCameraPos));
+            }
+            float3 p=TransformObjectToWorld(local);
             float wave=sin(p.z*.84+p.x*.6+_Time.y*1.15)+.36*sin(p.x*2.4-_Time.y*1.72);
             p.xz+=float2(1,.32)*(_Wind*i.uv.y*wave);
             return p;
@@ -27,6 +33,7 @@ Shader "Quadrifoglio/Meadow Brush"
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
             #pragma vertex Vert
+            #pragma multi_compile_instancing
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -34,6 +41,7 @@ Shader "Quadrifoglio/Meadow Brush"
             struct Varyings {float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; half3 tint:TEXCOORD2; half fog:TEXCOORD3;};
             Varyings Vert(Attributes i)
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 Varyings o;o.world=Bend(i);o.pos=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(i.normal);
                 #ifdef UNITY_COLORSPACE_GAMMA
@@ -61,10 +69,12 @@ Shader "Quadrifoglio/Meadow Brush"
             ZWrite On ColorMask 0
             HLSLPROGRAM
             #pragma vertex Cast
+            #pragma multi_compile_instancing
             #pragma fragment Shadow
             float3 _LightDirection;
             float4 Cast(Attributes i):SV_POSITION
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 float3 pos=ApplyShadowBias(Bend(i),TransformObjectToWorldNormal(i.normal),_LightDirection);
                 return ApplyShadowClamping(TransformWorldToHClip(pos));
             }

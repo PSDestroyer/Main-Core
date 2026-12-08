@@ -8,7 +8,7 @@ namespace Quadrifoglio
     internal sealed class SpeakingMouth : MonoBehaviour
     {
         readonly List<(float time, Vector2 pose)> keys = new();
-        SkinnedMeshRenderer skin;
+        [SerializeField] SkinnedMeshRenderer skin;
         Mesh mesh;
         int key;
         float playbackRate;
@@ -27,6 +27,14 @@ namespace Quadrifoglio
             mouth.skin.shadowCastingMode = ShadowCastingMode.Off;
             return mouth;
         }
+
+#if UNITY_EDITOR
+        internal void UsePortrait(SkinnedMeshRenderer portrait)
+        {
+            if(skin!=portrait)skin.enabled=false;
+            skin=portrait;
+        }
+#endif
 
         static Mesh MakeMesh(float height)
         {
@@ -95,10 +103,13 @@ namespace Quadrifoglio
             playbackRate=Mathf.Max(1,(time+.09f)/Mathf.Max(.1f,availableSeconds-.12f));
         }
 
+        internal bool Delivering {get;private set;}
+
         public void Present(float elapsed)
         {
             float t=elapsed*playbackRate;
             if(keys.Count==0 || t<=0 || t>=keys[keys.Count-1].time){Rest();return;}
+            Delivering=true;
             if(t<keys[key].time)key=0;
             while(key+1<keys.Count-1 && keys[key+1].time<=t)key++;
             var from=keys[key];var to=keys[key+1];
@@ -106,7 +117,7 @@ namespace Quadrifoglio
             SetPose(Vector2.Lerp(from.pose,to.pose,blend));
         }
 
-        public void Rest()=>SetPose(Vector2.zero);
+        public void Rest(){Delivering=false;SetPose(Vector2.zero);}
         public void Stop(){keys.Clear();key=0;Rest();}
         void SetPose(Vector2 pose){
             if(current==pose)return;

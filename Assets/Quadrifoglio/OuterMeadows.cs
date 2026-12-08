@@ -4,11 +4,13 @@ using UnityEngine.Rendering;
 
 namespace Quadrifoglio
 {
+    [System.Serializable]
     public sealed class OuterMeadows
     {
-        public readonly MeadowParcel[] Parcels;
-        public MeadowParcel LuckyParcel { get; private set; }
-        public int LuckyId { get; private set; }=-1;
+        OuterMeadows(){}
+
+        [SerializeField] public MeadowParcel[] Parcels;
+        internal MeadowParcel Spotted {get;private set;}
         public int Harvested { get; private set; }
         public Vector3 LastStart { get; private set; }
         public Vector3 LastEnd { get; private set; }
@@ -17,32 +19,60 @@ namespace Quadrifoglio
         float nextRefresh,nextMap;
         bool changed;
         readonly List<Matrix4x4> instances=new(4096);
+        readonly List<Matrix4x4> distantPatches=new(8192);
+        Mesh patchMesh;
+        const string DistanceKey="Quadrifoglio.CloverDrawDistance";
+        internal static readonly int[] Distances={24,60,120};
+        static int selectedDistance;
+        int lastDistance;
+        internal static int DrawDistance {
+            get {
+                if(selectedDistance==0){
+                    int saved=PlayerPrefs.GetInt(DistanceKey,60);
+                    selectedDistance=System.Array.IndexOf(Distances,saved)>=0?saved:60;
+                }
+                return selectedDistance;
+            }
+            set {
+                if(System.Array.IndexOf(Distances,value)<0 || DrawDistance==value)return;
+                selectedDistance=value;
+                PlayerPrefs.SetInt(DistanceKey,value);PlayerPrefs.Save();
+            }
+        }
+        // Each larger ring samples the same parcel grid at a coarser power-of-two stride.
+        static readonly (float radius,float spacing)[] bands={(5,0),(13,.34f),(28,.66f),(64,1.15f),(120,1.9f)};
         readonly Matrix4x4[] batch=new Matrix4x4[511];
-        readonly Mesh mesh;
-        readonly Material gray;
+        [SerializeField] Mesh mesh;
+        [SerializeField] Material gray;
         readonly List<(int id,float distance)> neighbours=new(512);
 
-        public OuterMeadows(Farmyard yard,Mesh mesh,Material gray,int luckyIndex)
+        public OuterMeadows(Farmyard yard,Mesh mesh,Material gray)
         {
             this.mesh=mesh;this.gray=gray;
             int seed=Random.Range(0,1000000);
-            MeadowParcel Make(string name,float x,float z,int w,int h,int count)=>new(name,new(x,0,z),w,h,count,seed++,yard.transform,yard.Paint(Color.white));
-            Parcels=new[]{Make("Mulberry Grove",14,-8,400,250,100000),Make("Old Orchard",68,-8,800,500,400000),
-                Make("Mill Rise",14,60,1000,1000,1000000),Make("Long Meadow",145,60,2500,1400,3499340)};
-            foreach(var parcel in Parcels)
-            {
-                if(luckyIndex>=0 && luckyIndex<parcel.Count){LuckyParcel=parcel;LuckyId=luckyIndex;break;}
-                luckyIndex-=parcel.Count;
+            MeadowParcel Make(string name,string shortName,FarmPlate plate,float x,float z,int columns,int count,float pitch,Color32 leafTone,float gateX=8){
+                var p=new MeadowParcel(name,new(x,0,z),columns,(count+columns-1)/columns,count,seed++,yard.transform,yard.Paint(Color.white),pitch,leafTone);
+                p.ShortName=shortName;p.Plate=plate;p.Entrance=p.Origin+new Vector3(gateX,0,-.45f);
+                return p;
             }
+            Parcels=new[]{
+                Make("Gelseto","Gelsi",FarmPlate.Grove,14,-8,50,1500,.62f,new(115,146,115,255)),
+                Make("Frutteto Antico","Frutteto",FarmPlate.Orchard,74,-12,100,7500,.44f,new(147,157,105,255)),
+                Make("Poggio del Mulino","Mulino",FarmPlate.Mill,14,60,250,37500,.21f,new(158,161,125,255)),
+                Make("Piana delle Mele","Piana",FarmPlate.Orchard,137,-12,500,187500,.15f,new(159,148,105,255)),
+                Make("Pascolo del Crinale","Crinale",FarmPlate.Meadow,72,60,500,937500,.135f,new(124,151,142,255),32),
+                Make("Prato Lungo","Prato",FarmPlate.Meadow,145,60,2500,3828200,.125f,new(146,163,117,255))};
+            foreach(var parcel in Parcels)parcel.QuestId=Random.Range(0,parcel.Count);
         }
         public MeadowParcel At(Vector3 p)
         {
             foreach(var plot in Parcels) if(plot.Bounds.Contains(new Vector2(p.x,p.z)))return plot;
             return null;
         }
-        public bool IsLucky(MeadowParcel p,int id)=>p==LuckyParcel && id==LuckyId;
+        public bool IsLucky(MeadowParcel p,int id)=>p!=null && id==p.QuestId;
         public int Nearest(MeadowParcel p,Vector3 point,float radius)
         {
+            if(!p.IsOpen)return -1;
             var area=p.Cells(point,radius);float best=radius*radius;int nearest=-1;
             for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
             {
@@ -54,11 +84,12 @@ namespace Quadrifoglio
         }
         public void Take(MeadowParcel parcel,int id)
         {
-            parcel.Take(id); Harvested++;changed=true;
+            if(parcel.Take(id)){Harvested++;changed=true;}
         }
         public void ManualCandidates(MeadowParcel p,int first,Vector3 eye,Vector3 forward,HarvestLedger ledger,int bonus,int limit,List<int> result)
         {
-            result.Clear(); result.Add(first);
+            result.Clear();if(!p.IsOpen || !p.Standing(first))return;
+            result.Add(first);
             if(limit<=1)return;
             Vector3 origin=p.Position(first);
             float reach=ledger.HarvestReach, spread=ledger.ToolLevel*.13f+bonus*.12f;
@@ -75,7 +106,8 @@ namespace Quadrifoglio
                     Vector3 pos=p.Position(id),delta=pos-origin;
                     float distance=delta.sqrMagnitude;
                     if(innerCircle && distance>radius*radius)continue;
-                    if((pos+Vector3.up*.08f-eye).sqrMagnitude<=reach*reach &&
+                    if((ledger.Equipped!=FieldTool.Rake || Vector3.Dot(pos-eye,forward)>.18f) &&
+                        (pos+Vector3.up*.08f-eye).sqrMagnitude<=reach*reach &&
                         CloverField.InStroke(ledger.Equipped,delta,forward,spread))neighbours.Add((id,distance));
                 }
             }
@@ -89,6 +121,7 @@ namespace Quadrifoglio
             spotted=false;int taken=0;
             foreach(var p in Parcels)
             {
+                if(!p.IsOpen)continue;
                 var area=p.Cells(center,halfWidth+depth);
                 if(area.width==0||area.height==0)continue;
                 Vector3 side=new(forward.z,0,-forward.x);
@@ -97,7 +130,7 @@ namespace Quadrifoglio
                     int id=z*p.Columns+x;if(!p.Standing(id))continue;
                     var d=p.Position(id)-center;
                     if(Mathf.Abs(Vector3.Dot(d,side))>halfWidth || Mathf.Abs(Vector3.Dot(d,forward))>depth)continue;
-                    if(IsLucky(p,id)){spotted=true;continue;}
+                    if(IsLucky(p,id)){Spotted=p;spotted=true;continue;}
                     if(taken<limit){Take(p,id);taken++;}
                 }
             }
@@ -110,32 +143,77 @@ namespace Quadrifoglio
                 LastStart=point-direction*.5f;
             LastEnd=point;HasTrack=true;
         }
-        public void Draw(Vector3 eye)
+        public void Draw(Vector3 eye)=>Draw(eye,null);
+#if UNITY_EDITOR
+        public void DrawSceneView(Vector3 focus,Camera camera)=>Draw(focus,null,camera);
+#endif
+        internal void Draw(Vector3 eye,HarvestGround ground,Camera camera=null)
         {
-            if(Time.time>=nextMap){foreach(var p in Parcels)p.Flush();nextMap=Time.time+.4f;}
+            if(!camera && Time.time>=nextMap){foreach(var p in Parcels)p.Flush();nextMap=Time.time+.4f;}
             eye.y=0;
-            if((eye-focus).sqrMagnitude>.16f || changed && Time.time>=nextRefresh)
+            int distance=DrawDistance;
+            if((eye-focus).sqrMagnitude>.16f || distance!=lastDistance || changed && Time.time>=nextRefresh)
             {
-                focus=eye;changed=false;nextRefresh=Time.time+.09f;instances.Clear();
-                foreach(var p in Parcels)
-                {
-                    var area=p.Cells(eye,13);
-                    for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
-                    {
-                        int id=z*p.Columns+x;if(!p.Standing(id)||IsLucky(p,id))continue;
-                        float xDist=p.Origin.x+(x+.5f)*MeadowParcel.Pitch-eye.x,zDist=p.Origin.z+(z+.5f)*MeadowParcel.Pitch-eye.z;
-                        float d=xDist*xDist+zDist*zDist;
-                        int step=d<8?1:d<32?3:6;
-                        if(d>169 || z%step!=0||x%step!=0)continue;
-                        instances.Add(Matrix4x4.TRS(p.Position(id),p.Rotation(id),Vector3.one*(step==1?.34f:.49f)));
-                    }
-                }
+                focus=eye;lastDistance=distance;changed=false;nextRefresh=Time.time+.09f;
+                instances.Clear();distantPatches.Clear();
+                foreach(var parcel in Parcels)Gather(parcel,eye,distance);
             }
-            for(int i=0;i<instances.Count;i+=batch.Length)
-            {
-                int length=Mathf.Min(batch.Length,instances.Count-i);instances.CopyTo(i,batch,0,length);
-                var rp=new RenderParams(gray){shadowCastingMode=ShadowCastingMode.Off,receiveShadows=true};
-                Graphics.RenderMeshInstanced(rp,mesh,0,batch,length);
+            var parameters=new RenderParams(gray){camera=camera,shadowCastingMode=ShadowCastingMode.Off,receiveShadows=true};
+            Submit(instances,mesh,parameters,ground);
+            if(distantPatches.Count==0)return;
+            if(!patchMesh)patchMesh=Resources.Load<GameObject>("MeadowCloverPatch").GetComponentInChildren<MeshFilter>().sharedMesh;
+            Submit(distantPatches,patchMesh,parameters,null);
+        }
+
+        void Gather(MeadowParcel parcel,Vector3 eye,int distance)
+        {
+            float inner=0;
+            foreach(var band in bands){
+                if(inner>=distance)break;
+                float outer=Mathf.Min(distance,band.radius);
+                var cells=parcel.Cells(eye,outer);
+                int stride=1;
+                while(stride*parcel.Pitch<band.spacing)stride*=2;
+                int firstX=(cells.xMin+stride-1)/stride*stride;
+                int firstZ=(cells.yMin+stride-1)/stride*stride;
+                for(int z=firstZ;z<cells.yMax;z+=stride)
+                for(int x=firstX;x<cells.xMax;x+=stride){
+                    int id=z*parcel.Columns+x;
+                    if(!parcel.Standing(id) || IsLucky(parcel,id))continue;
+                    Vector3 pos=parcel.Position(id);
+                    float sq=(pos-eye).sqrMagnitude;
+                    // Stable variation staggers the transition across the meadow as the player walks.
+                    uint noise=unchecked((uint)id*2654435761u);
+                    float shift=.90f+(noise>>24)*(.10f/255f);
+                    float lodSq=sq/(shift*shift);
+                    if(lodSq<inner*inner || lodSq>=outer*outer)continue;
+                    float edge=outer==distance?Mathf.Clamp01((distance-Mathf.Sqrt(lodSq))/(distance*.10f)):1f;
+                    bool detailed=inner<13;
+                    Vector3 scale;
+                    if(detailed){
+                        float size=stride==1?parcel.StemScale:Mathf.Max(.62f,parcel.StemScale);
+                        scale=Vector3.one*size;
+                    }else{
+                        float width=Mathf.Max(.58f,stride*parcel.Pitch);
+                        scale=new Vector3(width,Mathf.Lerp(.7f,1,shift),width);
+                    }
+                    var list=detailed?instances:distantPatches;
+                    list.Add(Matrix4x4.TRS(pos,parcel.Rotation(id),scale*edge));
+                }
+                inner=outer;
+            }
+        }
+
+        void Submit(List<Matrix4x4> poses,Mesh model,RenderParams parameters,HarvestGround ground)
+        {
+            for(int i=0;i<poses.Count;i+=batch.Length){
+                int length=Mathf.Min(batch.Length,poses.Count-i);
+                poses.CopyTo(i,batch,0,length);
+                if(ground!=null && ground.Moving)for(int j=0;j<length;j++){
+                    float angle=ground.BendAt(batch[j].GetColumn(3));
+                    if(Mathf.Abs(angle)>.03f)batch[j]*=Matrix4x4.Rotate(Quaternion.Euler(angle,0,0));
+                }
+                Graphics.RenderMeshInstanced(parameters,model,0,batch,length);
             }
         }
         public void Dispose(){foreach(var p in Parcels)p.Dispose();}

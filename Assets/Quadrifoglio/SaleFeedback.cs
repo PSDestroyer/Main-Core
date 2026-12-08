@@ -3,23 +3,27 @@ using UnityEngine;
 namespace Quadrifoglio
 {
     // The ledger settles on E. These props only replay the delivery in the world.
+    [System.Serializable]
     public sealed class SaleFeedback
     {
+        SaleFeedback(){}
+
         const int PerContainer = 12;
         const int LargeDelivery = 10;
-        readonly Farmyard yard;
-        readonly HarvestLedger ledger;
-        readonly PromiseSet set;
-        readonly Transform basket;
-        readonly Transform[] stems = new Transform[PerContainer*2];
+        [SerializeField] Farmyard yard;
+        HarvestLedger ledger;
+        PromiseSet set;
+        [SerializeField] Transform basket;
+        [SerializeField] Transform[] stems = new Transform[PerContainer*2];
         readonly Vector3[] launch = new Vector3[PerContainer*2];
         readonly bool[] released = new bool[PerContainer*2];
-        readonly FeedingRabbit[] rabbits;
-        readonly AudioSource counterAudio, troughAudio;
-        readonly AudioClip coins, wood, leaves, landing;
+        FeedingRabbit[] farmRabbits,foldRabbits;
+        FeedingRabbit[] rabbits;
+        [SerializeField] AudioSource counterAudio, troughAudio;
+        [SerializeField] AudioClip coins, wood, leaves, landing;
         float age;
         int handCount, cartCount, diners, delivered;
-        bool running, clinked, landed;
+        bool running, clinked, landed, pouring;
         public string Receipt { get; private set; }
         public float ReceiptOpacity => running ? Mathf.Clamp01((2.4f-age)/.35f) : 0;
         public bool HoldingBasket => basket.gameObject.activeSelf;
@@ -42,9 +46,9 @@ namespace Quadrifoglio
                 stem.gameObject.SetActive(false);
                 stems[i]=stem;
             }
-            rabbits=new FeedingRabbit[yard.Rabbits.Length];
-            for(int i=0;i<rabbits.Length;i++) rabbits[i]=new FeedingRabbit(yard.Rabbits[i]);
-            counterAudio=Emitter(parent,yard.Counter+Vector3.up);
+            farmRabbits=System.Array.ConvertAll(yard.Rabbits,r=>new FeedingRabbit(r));
+            foldRabbits=new[]{new FeedingRabbit(yard.FoldRabbit)};
+            counterAudio=Emitter(parent,set.MangerPosition+Vector3.up);
             troughAudio=Emitter(parent,set.MangerPosition+Vector3.up*.4f);
         }
 
@@ -58,21 +62,32 @@ namespace Quadrifoglio
             return source;
         }
 
-        public void Begin(int hand,int cart,int payment,bool firstDelivery,int bulk=0)
+        internal void Bind(HarvestLedger inventory,PromiseSet props){
+            ledger=inventory;set=props;
+            farmRabbits=System.Array.ConvertAll(yard.Rabbits,r=>new FeedingRabbit(r));
+            foldRabbits=new[]{new FeedingRabbit(yard.FoldRabbit)};
+        }
+        internal void BindBasket(int rank){
+            string band="Basket binding "+rank;
+            set.Basket.Find(band).gameObject.SetActive(true);basket.Find(band).gameObject.SetActive(true);
+        }
+
+        public void Begin(int hand,int cart,int payment,bool firstDelivery,int bulk=0,Transform dish=null)
         {
+            EndPour();
             if(running) Finish();
+            set.FeedAt(dish?dish:yard.Dish);
+            rabbits=set.Feeder==yard.FoldDish?foldRabbits:farmRabbits;
+            counterAudio.transform.position=set.MangerPosition+Vector3.up;
+            troughAudio.transform.position=set.MangerPosition+Vector3.up*.4f;
             handCount=hand; cartCount=cart;delivered=hand+cart+bulk;
             set.Hay.gameObject.SetActive(false);
-            if(firstDelivery)
-            {
-                for(int i=0;i<set.Hay.childCount;i++)
-                    set.Hay.GetChild(i).gameObject.SetActive(i<delivered);
-            }
+            for(int i=0;i<set.Hay.childCount;i++)set.Hay.GetChild(i).gameObject.SetActive(i<delivered);
             age=0; landed=false; clinked=false; running=true;
             Receipt=$"{delivered:N0} {(delivered==1?"clover":"clovers")}  ·  +{HarvestLedger.Money(payment)}";
             System.Array.Clear(released,0,released.Length);
             basket.gameObject.SetActive(hand>0);
-            diners=firstDelivery ? 0 : delivered>=LargeDelivery ? 2 : 1;
+            diners=firstDelivery ? 0 : bulk>0 ? Mathf.Min(3,rabbits.Length) : delivered>=LargeDelivery ? Mathf.Min(2,rabbits.Length) : 1;
             System.Array.Sort(rabbits,(a,b)=>a.DistanceTo(set.MangerPosition).CompareTo(b.DistanceTo(set.MangerPosition)));
             for(int i=0;i<diners;i++) rabbits[i].Start(set.MangerPosition,i);
             if(cart>0) counterAudio.PlayOneShot(wood,.8f);
@@ -104,7 +119,7 @@ namespace Quadrifoglio
 
             if(!landed && age>=.60f)
             {
-                landed=true;
+                landed=true;set.Hay.gameObject.SetActive(true);
                 troughAudio.PlayOneShot(delivered>=LargeDelivery ? landing : leaves,.62f);
             }
             if(!clinked && age>=.33f)
@@ -119,6 +134,31 @@ namespace Quadrifoglio
             }
             for(int i=0;i<diners;i++) rabbits[i].Pose(age-i*.13f);
             if(age>=3.25f) Finish();
+        }
+
+        public void PourCargo(float progress,Vector3 outlet){
+            if(progress<=0){EndPour();return;}
+            if(running)Finish();
+            if(!pouring){
+                counterAudio.transform.position=outlet;
+                counterAudio.PlayOneShot(wood,.76f);
+            }
+            pouring=true;
+            for(int i=0;i<PerContainer;i++){
+                float cycle=progress*4-i/(float)PerContainer;
+                bool lastTuft=progress>.84f && i<3;
+                float t=lastTuft?Mathf.Clamp01((progress-.84f-i*.013f)/.12f):Mathf.Repeat(cycle,1);
+                var stem=stems[i];stem.gameObject.SetActive(cycle>=0 && (lastTuft || progress<.87f));
+                var scatter=new Vector3(Mathf.Cos(i*2.4f)*.69f,.25f,Mathf.Sin(i*2.4f)*.30f);
+                stem.position=Vector3.Lerp(outlet,yard.Dish.position+scatter,t)+Vector3.up*(1.25f*t*(1-t));
+                stem.rotation=Quaternion.Euler(t*115,i*137,25);
+                stem.localScale=Vector3.one*.65f;
+            }
+        }
+        void EndPour(){
+            if(!pouring)return;
+            pouring=false;
+            for(int i=0;i<PerContainer;i++)stems[i].gameObject.SetActive(false);
         }
 
         void AnimateStems(int offset,int sold)
@@ -142,7 +182,7 @@ namespace Quadrifoglio
                 bool visible=age<2.4f && (offset==0 || released[index]);
                 stem.gameObject.SetActive(visible);
                 if(!visible) continue;
-                Vector3 end=set.MangerPosition+Vector3.up*.40f+Vector3.Scale(spread,new Vector3(.28f,0,.15f))*Mathf.Sqrt(phase);
+                Vector3 end=set.MangerPosition+Vector3.up*.255f+Vector3.Scale(spread,new Vector3(.28f,0,.15f))*Mathf.Sqrt(phase);
                 stem.position=Vector3.Lerp(launch[index],end,t)+Vector3.up*(4*t*(1-t)*.35f);
                 stem.rotation=Quaternion.Euler(10+t*(55+i%4*11),scatter*Mathf.Rad2Deg+t*57,0);
                 float scale=(.50f+.10f*(i%3))*(1-Mathf.InverseLerp(1.85f,2.4f,age));
@@ -178,7 +218,7 @@ namespace Quadrifoglio
             public void Start(Vector3 trough,int side)
             {
                 home=root.position; rest=root.rotation;
-                feeding=trough+new Vector3(side==0?-.31f:.47f,0,.32f);
+                feeding=trough+(side==2?new Vector3(.02f,0,1.13f):new Vector3(side==0?-.75f:.78f,0,.82f));
                 facing=Quaternion.LookRotation((feeding-trough).normalized);
             }
             public void Pose(float time)

@@ -2,17 +2,23 @@ using UnityEngine;
 
 namespace Quadrifoglio
 {
+    [System.Serializable]
     public sealed class PoweredHarvest
     {
-        readonly HarvestLedger ledger;
-        readonly Farmyard yard;
-        readonly MachineYard shop;
-        readonly Transform player;
-        readonly CharacterController controller;
-        readonly Camera eyes;
-        readonly AudioSource motor;
+        PoweredHarvest(){}
+
+        HarvestLedger ledger;
+        [SerializeField] Farmyard yard;
+        [SerializeField] MachineYard shop;
+        [SerializeField] Transform player;
+        [SerializeField] CharacterController controller;
+        [SerializeField] Camera eyes;
+        [SerializeField] AudioSource motor;
         readonly AudioClip loop;
-        readonly System.Action<string> notify;
+        [SerializeField] AudioSource register;
+        [SerializeField] AudioClip tick;
+        float cropLoad;
+        System.Action<string> notify;
         FieldTool current;
         public FarmStation Station {get;set;}
         public bool Running {get;private set;}
@@ -23,8 +29,12 @@ namespace Quadrifoglio
         public float Reserve=>Powered ? ledger.Fuel(current)/HarvestLedger.Tank(current) : 0;
         public float UnloadProgress=>Mathf.Clamp01(unload/(current==FieldTool.Tractor?ledger.Size(Upgrade.Unload):1.4f));
         public bool CanPour=>Powered && CanAccess && ledger.CanFuel>0 && Reserve<.99999f;
-        public Vector3 DeliveryBay=>shop.Bay;
+        public Vector3 DeliveryBay=>yard.Dish.position;
+        public Vector3 CargoOutlet=>current==FieldTool.Tractor?shop.TrailerLip:player.position+Vector3.up*.55f;
         public bool LuckyBrake=>luckyBrake;
+        float litresAtPump,steering,tractorSpeed;
+        internal const float SteeringLock=28f;
+        const float Wheelbase=1.49f; // Front axle at +0.91 m, rear axle at -0.58 m.
         int spentAtPump;
         public int SpentAtPump=>spentAtPump;
         bool fillCanLast;
@@ -32,8 +42,8 @@ namespace Quadrifoglio
         public float PumpLevel(bool shift)=>PumpCan(shift)?ledger.CanFuel/HarvestLedger.CanCapacity:Reserve;
         public bool CanOnRack {get;private set;}
         float cycle,stemsDue,sweep,previousYaw,turnTime=-10,unload,pumpCredit,pumpHold;
-        readonly System.Action<Vector3> focus;
-        readonly System.Action<int> delivered;
+        System.Action<Vector3> focus;
+        System.Action<int> delivered;
         bool luckyBrake;
         public string Status
         {
@@ -42,13 +52,18 @@ namespace Quadrifoglio
                 var t=current;
                 string cargo=t==FieldTool.Brush?$"Bag {ledger.Stems:N0}/{ledger.Capacity:N0}":$"Load {ledger.Cargo(t):N0}/{ledger.CargoMax(t):N0}";
                 string state=Reserve<=0?"EMPTY":Reserve<=.12f?"RESERVE":Running?(Cutting?"Cutting":"Idle"):"Off";
+                if(t==FieldTool.Tractor || Station==FarmStation.Pump)return $"{HarvestLedger.ToolName(t)}   ·   {state}   ·   {cargo}";
                 return $"{HarvestLedger.ToolName(t)}   ·   {state}   ·   {ledger.Fuel(t):0.00}/{HarvestLedger.Tank(t):0.#} L   ·   {cargo}";
             }
         }
-        public PoweredHarvest(HarvestLedger ledger,Farmyard yard,Transform player,CharacterController controller,Camera eyes,System.Action<string> notify,System.Action<Vector3> focus,System.Action<int> delivered)
+        public PoweredHarvest(HarvestLedger ledger,Farmyard yard,Transform player,CharacterController controller,Camera eyes,System.Action<string> notify,System.Action<Vector3> focus,System.Action<int> delivered,AudioClip registerSound=null)
         {
             this.focus=focus;this.delivered=delivered;this.ledger=ledger;this.yard=yard;this.player=player;this.controller=controller;this.eyes=eyes;this.notify=notify;
             shop=new MachineYard(yard,eyes.transform);shop.DisableHeldColliders();
+            tick=registerSound;
+            var meter=new GameObject("Pump register clicks");meter.transform.SetParent(yard.transform,false);
+            meter.transform.position=Farmyard.PumpIsland+Vector3.up;
+            register=meter.AddComponent<AudioSource>();register.playOnAwake=false;register.spatialBlend=1;register.minDistance=2.5f;
             motor=player.gameObject.AddComponent<AudioSource>();motor.playOnAwake=false;motor.loop=true;motor.volume=0;
             int hz=22050;var samples=new float[hz];float filter=0;
             var noise=new System.Random(39);
@@ -56,10 +71,27 @@ namespace Quadrifoglio
                 samples[i]=(.32f*Mathf.Sin(t*2*Mathf.PI*48)+.17f*Mathf.Sin(t*2*Mathf.PI*96)+filter*.9f)*(.64f+.36f*Mathf.Cos(t*2*Mathf.PI*12));}
             loop=AudioClip.Create("Petrol engine",hz,1,hz,false);loop.SetData(samples,0);motor.clip=loop;
         }
-        public void Dispose(){if(loop)Object.Destroy(loop);}
-        public void Suspend(){Cutting=false;cycle=stemsDue=pumpCredit=pumpHold=0;spentAtPump=0;motor.Pause();}
+        public void Dispose(){shop.Dispose();if(loop)Object.Destroy(loop);}
+        internal void Bind(HarvestLedger inventory,System.Action<string> message,System.Action<Vector3> look,System.Action<int> unload){
+            ledger=inventory;notify=message;focus=look;delivered=unload;
+        }
+        public void Suspend(){tractorSpeed=0;Cutting=false;cycle=stemsDue=pumpCredit=pumpHold=0;spentAtPump=0;motor.Pause();}
         public FarmStation Hit(Transform hit)=>shop.Hit(hit);
-        public bool ByBay=>Vector2.Distance(new(player.position.x,player.position.z),new(shop.Bay.x,shop.Bay.z))<4.4f;
+        // Lean over the column as the driver looks down. The seat and wheel keep their world positions.
+        internal const float DriverFov=72;
+        internal void PoseDriverEyes(float pitch,float yaw)
+        {
+            float lean = Mathf.Sin(Mathf.Clamp(pitch, 0, 90)*Mathf.Deg2Rad);
+            eyes.transform.localPosition = new Vector3(-.04f,1.99f,-.60f) + Quaternion.Euler(0,yaw,0)*Vector3.forward*(.12f+.33f*lean);
+        }
+        internal Transform SteeringWheel => shop.SteeringWheel;
+        public Vector3 TrailerBedPosition=>shop.TrailerBedPosition;
+        public bool ByBay{
+            get{
+                var d=CargoOutlet-DeliveryBay;
+                return Mounted && Mathf.Abs(d.y)<2 && Mathf.Abs(d.x)<2.95f && d.z>=-3.8f && d.z<=.65f;
+            }
+        }
         bool AtCart=>ledger.OwnsCart && Vector3.Distance(player.position,yard.Cart.transform.position)<3.8f;
         bool CanAccess=>ledger.HasCan && (!CanOnRack || AtCart);
         bool IsRig(FarmStation s)=>s is FarmStation.Brush or FarmStation.Mower or FarmStation.Tractor;
@@ -74,9 +106,9 @@ namespace Quadrifoglio
                 float amount=can?ledger.CanFuel:ledger.Fuel(current),max=can?HarvestLedger.CanCapacity:HarvestLedger.Tank(current);
                 string container=can?"can":"tank";
                 string switchCan=Powered && ledger.HasCan && !shift?"   ·   Shift + E for can":"";
-                if(amount>=max-.000001f)return $"{container.ToUpperInvariant()} FULL   ·   {amount:0.00} L"+switchCan;
-                if(ledger.Cents==0)return $"Sell clover to pay for petrol   ·   {HarvestLedger.Money(HarvestLedger.FuelPrice)}/L";
-                return $"Hold E · Fill {container}   {amount:0.00}/{max:0.#} L   ·   Tap up to $0.10"+switchCan;}
+                if(amount>=max-.000001f)return $"{container.ToUpperInvariant()} FULL"+switchCan;
+                if(ledger.Cents==0)return "Sell clover to pay for petrol";
+                return $"Hold E · Fill {container}"+switchCan;}
             if(Station==FarmStation.Can)return ledger.HasCan?$"Petrol can   {ledger.CanFuel:0.00}/{HarvestLedger.CanCapacity} L":PricePrompt("4 L petrol can",HarvestLedger.CanPrice);
             if(Station==FarmStation.Rack){
                 if(ledger.HasRack)return "Can rack installed";
@@ -84,7 +116,9 @@ namespace Quadrifoglio
                 return PricePrompt("cart can rack",HarvestLedger.RackPrice);}
             if(Station==FarmStation.MountedCan)return CanOnRack?"E · Carry petrol can":"E · Stow petrol can";
             if(IsRig(Station) && !Mounted){var t=Offer;return ledger.Owns(t)?$"E · Use {HarvestLedger.ToolName(t)}":PricePrompt(HarvestLedger.ToolName(t),HarvestLedger.ToolPrice(t))+"   ·   Full tank";}
-            if(Mounted && ByBay && ledger.Cargo(current)>0)return $"E · Deliver {ledger.Cargo(current):N0} clovers   {HarvestLedger.Money(ledger.Cargo(current))}";
+            if(Mounted && ByBay && ledger.Cargo(current)>0)return $"E · Fill the rabbits’ dish   +{HarvestLedger.Money(ledger.Cargo(current))}";
+            if(Mounted && (player.position-DeliveryBay).sqrMagnitude<120)
+                return ledger.Cargo(current)==0?"Rabbit farm · Load empty":current==FieldTool.Tractor?"Bring the trailer tailgate beside the dish":"Pull the mower beside the dish";
             if(current==FieldTool.Mower && AtCart && ledger.Cargo(current)>0)return "E · Transfer mower load to cart";
             return "";
         }
@@ -118,20 +152,28 @@ namespace Quadrifoglio
         }
         void MovePlayer(Vector3 point,Quaternion rotation){
             controller.enabled=false;player.SetPositionAndRotation(point,rotation);controller.enabled=true;Physics.SyncTransforms();}
+        internal void Park(){
+            shop.Mount(current,false);
+            ledger.Equip(FieldTool.Hand);
+            EquipChanged();
+        }
+        internal void LowerBrush(float amount)=>shop.LowerBrush(amount);
         public void Leave()
         {
             if(!Mounted)return;
             var rig=shop.Rig(current);bool found=luckyBrake;
-            var exit=found ? yard.Field.Lucky.position+(rig.right+rig.forward).normalized*1.12f : rig.position+rig.right*1.55f;
+            var exit=found ? yard.Field.Spotted.position+(rig.right+rig.forward).normalized*1.12f : rig.position+rig.right*1.55f;
             MovePlayer(exit+Vector3.up*.05f,rig.rotation);
-            shop.Mount(current,false);ledger.Equip(FieldTool.Hand);EquipChanged();
-            if(found)focus(yard.Field.Lucky.position+Vector3.up*.12f);
+            Park();
+            if(found)focus(yard.Field.Spotted.position+Vector3.up*.12f);
         }
         public void EquipChanged()
         {
             if(ledger.Equipped==current)return;
-            current=ledger.Equipped;Running=Cutting=luckyBrake=false;cycle=stemsDue=unload=0;
-            eyes.transform.localPosition=Vector3.up*(current==FieldTool.Tractor?1.97f:1.48f);
+            current=ledger.Equipped;steering=tractorSpeed=0;Running=Cutting=luckyBrake=false;cycle=stemsDue=unload=0;
+            eyes.fieldOfView=current==FieldTool.Tractor?DriverFov:67;
+            if(current==FieldTool.Tractor)PoseDriverEyes(0,0);
+            else eyes.transform.localPosition=Vector3.up*1.48f;
             motor.Stop();previousYaw=player.eulerAngles.y;
         }
         public void Ignition(){
@@ -140,22 +182,31 @@ namespace Quadrifoglio
             Running=!Running;luckyBrake=false;cycle=stemsDue=0;
         }
         public float DriveSpeed=>Unloading || luckyBrake || !Running ? 0 : current==FieldTool.Tractor ? 8f : 3.3f;
+        internal static Vector3 BrushCutOffset(float sweep)=>new(sweep*.52f,0,1.05f);
         public void Tick(float dt,bool throttle,bool fill,bool canKey,bool pour,float yaw)
         {
             if(Station==FarmStation.Pump && fill){
                 bool can=PumpCan(canKey);
-                if(pumpHold==0 || fillCanLast!=can){pumpCredit=10;spentAtPump=0;pumpHold=0;}
+                if(pumpHold==0 || fillCanLast!=can){pumpCredit=10;spentAtPump=0;litresAtPump=0;pumpHold=0;}
                 fillCanLast=can;
                 if(can || Powered && !(canKey && ledger.HasCan)){
                     float previousHold=pumpHold;pumpHold+=dt;
                     float flowing=Mathf.Max(0,pumpHold-.32f)-Mathf.Max(0,previousHold-.32f);
                     pumpCredit+=flowing*HarvestLedger.FuelPrice*1.2f;
                     int cents=(int)pumpCredit;pumpCredit-=cents;
-                    int charged=ledger.FillAtPump(current,can,cents);
-                    if(charged>0){Running=false;spentAtPump+=charged;}
+                    int charged=ledger.FillAtPump(current,can,cents,out float deliveredLitres);
+                    if(charged>0){
+                        if(spentAtPump==0)shop.BeginDelivery();
+                        Running=false;spentAtPump+=charged;
+                        int tenth=Mathf.FloorToInt(litresAtPump*10);litresAtPump+=deliveredLitres;
+                        bool fullTank=PumpLevel(canKey)>=.99999f;
+                        if(tick && (fullTank || Mathf.FloorToInt(litresAtPump*10)>tenth)){
+                            register.pitch=fullTank?.72f:1.65f;register.PlayOneShot(tick,fullTank?.57f:.21f);
+                        }
+                        shop.ShowDelivery(litresAtPump,spentAtPump);
+                    }
                 }
             }else{
-                if(spentAtPump>0)notify($"Paid {HarvestLedger.Money(spentAtPump)} for petrol   ·   {(fillCanLast?"Can":"Tank")} at {(fillCanLast?ledger.CanFuel/HarvestLedger.CanCapacity:Reserve):P0}");
                 pumpHold=pumpCredit=spentAtPump=0;
             }
             if(!Powered){motor.Stop();return;}
@@ -173,27 +224,66 @@ namespace Quadrifoglio
                 if(!motor.isPlaying)motor.Play();
                 float cough=Reserve<.12f && Mathf.Sin(Time.time*8.3f)>.84f?.36f:1;
                 motor.volume=(Cutting?.30f:.14f)*cough;
-                motor.pitch=(current==FieldTool.Tractor?.72f:1.14f)*(Cutting?1.64f:1f)*(.82f+.18f*cough);
+                motor.pitch=(current==FieldTool.Tractor?.72f:1.14f)*(Cutting?1.64f-.30f*cropLoad:1f)*(.82f+.18f*cough);
             }else motor.Stop();
             float delta=Mathf.DeltaAngle(previousYaw,yaw);previousYaw=yaw;
             if(current==FieldTool.Brush && Cutting && Mathf.Abs(delta)>.1f){
                 if(Mathf.Sign(delta)!=Mathf.Sign(sweep) && Time.time-turnTime>.19f)turnTime=Time.time;
                 sweep=Mathf.MoveTowards(sweep,Mathf.Sign(delta),dt*6);}
-            if(!Cutting){cycle=stemsDue=0;return;}
+            if(!Cutting){cycle=stemsDue=cropLoad=0;return;}
             float rate=ledger.Size(HarvestLedger.ToolSkill(current));
             if(current==FieldTool.Brush && ledger.RhythmLevel>0 && Time.time-turnTime<.32f)rate*=1.15f;
             cycle+=dt;stemsDue+=rate*dt;
             if(cycle<.065f)return;
             int allowed=Mathf.Min((int)stemsDue,ledger.Space(current));stemsDue-=Mathf.Floor(stemsDue);cycle=0;
             float width=current==FieldTool.Brush?.76f:current==FieldTool.Mower?1.05f+ledger.ToolLevel*.20f:2.58f+ledger.ToolLevel*.38f;
-            Vector3 center=player.position+player.forward*(current==FieldTool.Tractor?1.83f:1.05f);
-            if(current==FieldTool.Brush)center+=player.right*sweep*.52f;
+            Vector3 center=current==FieldTool.Brush?player.TransformPoint(BrushCutOffset(sweep)):
+                player.position+player.forward*(current==FieldTool.Tractor?1.83f:1.05f);
             int nCut=yard.Field.Mow(center,player.forward,width,.52f,allowed,out bool spotted);
+            cropLoad=Mathf.Lerp(cropLoad,(float)nCut/Mathf.Max(1,allowed),.45f);
+            if(current==FieldTool.Brush)yard.Field.StirGrass(center+player.forward*.48f,player.right);
             ledger.StoreCut(current,nCut);
             if(spotted && !luckyBrake){
                 Cutting=false;luckyBrake=true; motor.pitch*=.65f;notify(Mounted?"Four leaves! Press G to step down and pick it by hand.":"Four leaves! Press 1 and pick it by hand.");}
-            else if(ledger.Space(current)==0)notify(current==FieldTool.Brush?"Basket full. Take it to the cart or Grandpa.":"Load full. Return to the delivery bay.");
+            else if(ledger.Space(current)==0)notify(current==FieldTool.Brush?"Basket full. Use the cart or the rabbits’ dish.":"Load full. Follow the lane to the rabbit farm.");
         }
-        public void Present(bool active)=>shop.Present(current,player,active,Cutting,sweep,ledger,UnloadProgress,luckyBrake);
+        public void DriveTractor(float throttle,float steeringInput,float verticalSpeed,float dt)
+        {
+            if(dt<=0)return;
+            float demand=Mathf.Clamp(steeringInput,-1,1);
+            steering=Mathf.MoveTowards(steering,demand,4.8f*dt);
+            float target=throttle*(throttle<0?3f:8f);
+            bool braking=throttle==0 || throttle*tractorSpeed<0;
+            tractorSpeed=DriveSpeed>0?Mathf.MoveTowards(tractorSpeed,target,(braking?9f:3.8f)*dt):0;
+            float curvature=Mathf.Tan(steering*SteeringLock*Mathf.Deg2Rad)/Wheelbase;
+            float step=tractorSpeed*dt;
+            // Small steps also sweep the trailer corners around narrow posts at low frame rates.
+            int slices=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(step)/.075f));
+            float sliceDistance=step/slices;
+            for(int i=0;i<slices;i++){
+                var before=new Pose(player.position,player.rotation);
+                float yaw=sliceDistance*curvature*Mathf.Rad2Deg;
+                var rotation=Quaternion.Euler(0,yaw,0);
+                var heading=Quaternion.Euler(0,yaw*.5f,0)*player.forward;
+                // Drive along the rear axle; the controller origin sits 0.58 m ahead of it.
+                var move=heading*sliceDistance+(rotation*player.forward-player.forward)*.58f;
+                var collision=controller.Move(move+Vector3.up*(verticalSpeed*dt/slices));
+                if(Mathf.Abs(sliceDistance)<.00001f)continue;
+                var actual=player.position-before.position;
+                float fraction=Mathf.Clamp01(Vector3.Dot(actual,move)/move.sqrMagnitude);
+                var after=new Pose(player.position,before.rotation*Quaternion.Euler(0,yaw*fraction,0));
+                if(!shop.TryTow(before,after,controller)){
+                    MovePlayer(new Vector3(before.position.x,after.position.y,before.position.z),before.rotation);
+                    tractorSpeed=0;
+                    break;
+                }
+                player.rotation=after.rotation;
+                if((collision & CollisionFlags.Sides)!=0 && fraction<.5f){
+                    tractorSpeed*=fraction;
+                    break;
+                }
+            }
+        }
+        public void Present(bool active)=>shop.Present(current,player,active,Cutting,sweep,ledger,UnloadProgress,luckyBrake,steering,Running);
     }
 }

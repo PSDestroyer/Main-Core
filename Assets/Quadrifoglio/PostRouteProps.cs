@@ -4,40 +4,59 @@ using Stop=Quadrifoglio.PostRoute.Stop;
 
 namespace Quadrifoglio
 {
+    [System.Serializable]
     public sealed class PostRouteProps
     {
-        public readonly Transform Root;
-        internal SpeakingMouth AdaMouth {get;}
+        PostRouteProps(){}
+
+        [SerializeField] public Transform Root;
+        [field: SerializeField] internal FarmFace AdaFace {get;private set;}
+        [field: SerializeField] internal SpeakingMouth AdaMouth {get;private set;}
         readonly Material navy, linen, leather, brass, enamel, ink;
-        readonly Dictionary<Collider,Stop> targets=new();
-        readonly Farmyard host;
-        readonly Transform[] pins=new Transform[5];
-        readonly Transform sign,flag,brick,change,ears,kit;
+        [SerializeField] SceneLookup<Collider,Stop> targets=new();
+        [SerializeField] Farmyard host;
+        [SerializeField] Transform[] pins=new Transform[5];
+        [SerializeField] Transform sign,flag,brick,change,ears,kit;
         public PostRouteProps(Farmyard yard)
         {
             host=yard;
             Root=Group(yard.transform,"Ada's post route",Vector3.zero);
-            navy=yard.Paintbox.Get(Pigment.Shutter);linen=yard.Paintbox.Get(Pigment.Linen);
+            navy=yard.Paintbox.Get(Pigment.Serge);linen=yard.Paintbox.Get(Pigment.Linen);
             leather=yard.Paintbox.Get(Pigment.Timber);brass=yard.Paintbox.Get(Pigment.Ochre);
             enamel=yard.Paintbox.Get(Pigment.Tile);ink=yard.Paintbox.Get(Pigment.Ink);
-            var ada=Group(Root,"Ada",new(9.4f,0,8.15f));
-            foreach(int side in new[]{-1,1}){
-                Part(ada,"Boot",new(side*.13f,.18f,-.01f),new(.19f,.36f,.25f),ink);
-                Part(ada,"Sleeve",new(side*.28f,1,0),new(.21f,.46f,.26f),navy,PrimitiveType.Capsule);}
-            Part(ada,"Postal coat",new(0,.88f,0),new(.56f,.60f,.39f),navy,PrimitiveType.Capsule);
-            var head=Part(ada,"Head",new(0,1.68f,0),new(.39f,.46f,.39f),linen,PrimitiveType.Sphere);
+            var clearing=new Vector3(-3.7f,0,38.4f);
+            var ada=Group(Root,"Ada",clearing);
+            var hide=Group(Root,"Old sorting nook",clearing+Vector3.forward*.9f);
+            Part(hide,"Weathered pigeonholes",new(.65f,1.1f,.25f),new(2.5f,1.7f,.13f),leather);
+            for(int j=0;j<3;j++)Part(hide,"Letter shelf",new(.66f,.76f+j*.36f,.13f),new(2.4f,.06f,.29f),brass);
+            for(int j=0;j<4;j++)Part(hide,"Sorting divider",new(-.52f+j*.78f,1.1f,.13f),new(.06f,1.1f,.29f),leather);
+            var clue=Group(Root,"Forgotten post",new(-5.4f,.6f,34.8f));
+            Part(clue,"Post",Vector3.zero,new(.11f,1.2f,.12f),leather);
+            Part(clue,"Old envelope",new(0,.36f,-.09f),new(.38f,.22f,.035f),linen).localRotation=Quaternion.Euler(0,0,-13);
+            Part(clue,"Wax seal",new(.04f,.34f,-.116f),new(.076f,.066f,.02f),enamel,PrimitiveType.Sphere);
+            FarmClothes.DressPostwoman(ada,yard.Paintbox);
+            var pivot=Group(ada,"Head pivot",new(0,1.68f,0));
+            var head=Part(pivot,"Head",Vector3.zero,new(.39f,.46f,.39f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
+            Part(pivot,"Hair at nape",new(0,-.04f,.13f),new(.37f,.32f,.17f),leather,PrimitiveType.Sphere);
+            Part(pivot,"Postal bun",new(.11f,-.11f,.195f),new(.17f,.18f,.13f),leather,PrimitiveType.Sphere);
+            Part(pivot,"Nose",new(0,-.018f,-.18f),new(.078f,.105f,.083f),yard.Paintbox.Get(Pigment.Skin),PrimitiveType.Sphere);
             AdaMouth=SpeakingMouth.Attach(head,-.15f,ink,enamel);
-            Part(ada,"Cap",new(0,1.89f,0),new(.48f,.075f,.46f),navy,PrimitiveType.Cylinder);
-            Part(ada,"Visor",new(0,1.87f,-.18f),new(.37f,.035f,.23f),ink);
-            Part(ada,"Cap badge",new(0,1.92f,-.215f),new(.08f,.07f,.02f),brass);
-            foreach(int s in new[]{-1,1})Part(ada,"Eye",new(s*.073f,1.7f,-.177f),Vector3.one*.035f,ink,PrimitiveType.Sphere);
-            var strap=Part(ada,"Satchel strap",new(0,1.1f,-.185f),new(.065f,.57f,.032f),leather);
+            Part(pivot,"Cap",new(0,.21f,0),new(.48f,.075f,.46f),navy,PrimitiveType.Cylinder);
+            Part(pivot,"Visor",new(0,.19f,-.18f),new(.37f,.035f,.23f),ink);
+            Part(pivot,"Cap badge",new(0,.24f,-.215f),new(.08f,.07f,.02f),brass);
+            foreach(int s in new[]{-1,1})Part(pivot,s<0?"Left eye":"Right eye",new(s*.073f,.02f,-.177f),Vector3.one*.035f,ink,PrimitiveType.Sphere);
+            AdaFace=new FarmFace(pivot.Find("Left eye"),pivot.Find("Right eye"),null,pivot);
+            var bagLeather=yard.Paintbox.Get(Pigment.Leather);
+            var strap=Part(ada,"Satchel strap",new(0,1.1f,-.185f),new(.065f,.57f,.032f),bagLeather);
             strap.localRotation=Quaternion.Euler(0,0,-30);
-            Part(ada,"Mailbag",new(.25f,.81f,-.20f),new(.32f,.31f,.17f),leather);
+            var bag=Part(ada,"Mailbag",new(.25f,.81f,-.20f),new(.32f,.31f,.17f),bagLeather);
+            bag.GetComponent<MeshFilter>().sharedMesh=yard.Paintbox.Castings.Enamel;
+            Part(ada,"Satchel flap",new(.25f,.86f,-.291f),new(.32f,.14f,.029f),bagLeather);
+            Part(ada,"Satchel buckle",new(.25f,.808f,-.313f),new(.049f,.054f,.016f),yard.Paintbox.Get(Pigment.Brass));
             ears=Group(ada,"Stowaway ears",new(.25f,.99f,-.20f));
             foreach(int s in new[]{-1,1})Part(ears,"Ear",new(s*.055f,.04f,0),new(.06f,.20f,.065f),linen,PrimitiveType.Sphere);
             Target(ada,Stop.Ada,new(0,1.02f,0),new(.86f,2.05f,.65f));
-            var desk=Group(Root,"Post desk",new(10.3f,0,8.2f));
+            var desk=Group(Root,"Post desk",clearing+new Vector3(1.1f,0,.12f));
             Bench(desk,1.05f,.85f);
             Letter(desk,new(-.1f,.89f,0));
             Label(desk,"FIELD POST",new(0,.67f,-.29f),.073f);
@@ -51,7 +70,7 @@ namespace Quadrifoglio
             Part(sign,"Arrow",new(.08f,1.12f,0),new(.89f,.24f,.15f),navy);
             Label(sign,"MILL  >",new(.08f,1.12f,-.08f),.055f);
             sign.localRotation=Quaternion.Euler(0,0,72);
-            Target(sign,Stop.Fingerpost,new(0,.67f,0),new(.65f,1.42f,.32f));
+            Target(sign,Stop.Mailbag,new(0,.67f,0),new(.65f,1.42f,.32f));
 
             var box=Group(Root,"Miller's mailbox",new(34.8f,0,55.3f));
             Part(box,"Post",new(0,.55f,0),new(.14f,1.10f,.15f),leather);
@@ -70,9 +89,9 @@ namespace Quadrifoglio
             Target(brick,Stop.Cache,Vector3.zero,new(1.3f,1.35f,1.3f));
             change=Part(bench,"Coin purse",new(-.46f,.045f,.05f),new(.22f,.07f,.17f),leather,PrimitiveType.Sphere);
 
-            MakePin(0,new(5.30f,0,7.35f));MakePin(1,new(22.45f,0,24.05f));
+            MakePin(0,new(5.30f,0,7.35f));MakePin(1,new(22.45f,0,25.75f));
             MakePin(2,bench.position+new Vector3(-.62f,.82f,0),false);
-            MakePin(3,new(25.1f,0,53.8f));MakePin(4,new(159.6f,0,56.05f));
+            MakePin(3,new(24.4f,0,52.2f));MakePin(4,new(159.6f,0,56.05f));
         }
         static Transform Group(Transform parent,string label,Vector3 p){
             var t=new GameObject(label).transform;t.SetParent(parent,false);t.localPosition=p;return t;}
@@ -94,6 +113,7 @@ namespace Quadrifoglio
         void MakePin(int i,Vector3 p,bool post=true){
             if(post){
                 var stand=Group(Root,"Route marker",p);
+                if(i==3)Part(stand,"Dressed stone footing",new(0,.11f,0),new(.47f,.22f,.39f),host.Paintbox.Get(Pigment.Iron));
                 Part(stand,"Stake",new(0,.34f,0),new(.10f,.68f,.11f),leather);
                 Part(stand,"Plaque",new(0,.68f,0),new(.36f,.34f,.08f),navy);
                 p+=new Vector3(0,.70f,-.062f);
@@ -105,7 +125,9 @@ namespace Quadrifoglio
             if(i==3){
                 for(int j=0;j<4;j++){
                     var r=Quaternion.Euler(0,0,j*90+23);
-                    Part(pin,"Sail",face+r*(Vector3.up*.039f),new(.022f,.069f,.011f),linen).localRotation=r;}
+                    Part(pin,"Sail spar",face+r*(Vector3.up*.042f),new(.009f,.084f,.012f),brass).localRotation=r;
+                    Part(pin,"Sailcloth",face+r*new Vector3(.014f,.051f,-.006f),new(.023f,.050f,.012f),linen).localRotation=r;}
+                Part(pin,"Windshaft",face+Vector3.back*.009f,new(.034f,.034f,.017f),brass,PrimitiveType.Sphere);
             }else{
                 Part(pin,"Emblem",face,new(.094f,.085f,.018f),linen,PrimitiveType.Sphere);
                 if(i==0)foreach(int side in new[]{-1,1})
@@ -139,7 +161,7 @@ namespace Quadrifoglio
             ears.gameObject.SetActive(false);kit.gameObject.SetActive(true);
             host.StartCoroutine(Animate(.44f,t=>kit.position=Vector3.Lerp(from,to,t)+Vector3.up*(.42f*Mathf.Sin(t*Mathf.PI))));
         }
-        public void RaiseSign()=>Straighten(sign);
+        public void LiftMailbag()=>Straighten(sign);
         public void PostLetter()=>Straighten(flag);
         void Straighten(Transform prop)
         {
@@ -148,12 +170,12 @@ namespace Quadrifoglio
         }
         public void TakePin(int i)
         {
-            var pin=pins[i];var origin=pin.position;
+            var pin=pins[i];var origin=pin.position;var rest=pin.localRotation;
             // Remove the pickup target as soon as the album owns the pin.
             foreach(var c in pin.GetComponents<Collider>())c.enabled=false;
             host.StartCoroutine(Animate(.36f,t=>{
                 pin.position=origin+Vector3.up*(t*.24f);
-                pin.localRotation=Quaternion.Euler(0,t*100,0);pin.localScale=Vector3.one*(1-t*t);
+                pin.localRotation=Quaternion.Slerp(rest,Quaternion.Euler(0,100,0),t);pin.localScale=Vector3.one*(1-t*t);
                 if(t>=1)pin.gameObject.SetActive(false);
             }));
         }
