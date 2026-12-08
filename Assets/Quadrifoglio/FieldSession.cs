@@ -16,9 +16,11 @@ namespace Quadrifoglio
         public float FarmerDistance => Vector2.Distance(new(player.position.x, player.position.z),new(yard.Counter.x,yard.Counter.z));
         public string Notice => Time.time < noticeUntil ? notice : "";
         [SerializeField] Material fieldMaterial;
-        [SerializeField] AudioClip pluckSound;
+        [SerializeField] AudioClip pluckSound, rakeScrape, scytheSwish;
         [SerializeField] Texture2D promiseCard, signedCard;
         [SerializeField] AudioClip tinSound, paperSound, bucketSound;
+        [SerializeField] AudioClip saleCoins, gateClack, fodderThump;
+        public SaleFeedback Sale { get; private set; }
         public PromiseStory Story { get; private set; }
         View resumeView;
         readonly List<Transform> picked = new(5);
@@ -56,9 +58,10 @@ namespace Quadrifoglio
             motor.height = 1.65f; motor.center = Vector3.up*.825f; motor.radius = .25f; motor.stepOffset = .18f;
             eyes.transform.SetParent(player,false); eyes.transform.localPosition = Vector3.up*1.48f;
             eyes.transform.localRotation = Quaternion.Euler(pitch,0,0);
-            yard.Tools.AttachToCamera(eyes.transform);
+            yard.Tools.AttachToCamera(eyes.transform,yard.Paint(new Color(.59f,.48f,.38f)));
             Feedback = gameObject.AddComponent<HarvestFeedback>();
-            Feedback.Initialize(eyes, pluckSound);
+            Feedback.Initialize(eyes,yard.Tools,rhythm,pluckSound,rakeScrape,scytheSwish);
+            Sale = new SaleFeedback(Ledger,yard,Story.FarmProps,eyes,saleCoins,gateClack,pluckSound,fodderThump);
             gameObject.AddComponent<FieldJournal>().Initialize(this);
             Story.Begin(StoryFilm.Homecoming);
         }
@@ -144,7 +147,14 @@ namespace Quadrifoglio
             }
         }
 
-        void LateUpdate() => yard.Tools.Present(ScreenMode == View.Field && !PushingCart ? Ledger.Equipped : FieldTool.Hand);
+        void LateUpdate()
+        {
+            if (ScreenMode is View.Field or View.Discovery || Story.Film==StoryFilm.Supper && ScreenMode==View.Film)
+                Sale.Tick(Time.deltaTime);
+            bool showTool=ScreenMode==View.Field || ScreenMode==View.Discovery && rhythm.Age(Time.time)<ToolRhythm.Open;
+            yard.Tools.Present(Ledger.Equipped,showTool && !PushingCart && !Sale.HoldingBasket,rhythm);
+            Feedback.Present();
+        }
 
         void Interact()
         {
@@ -176,6 +186,7 @@ namespace Quadrifoglio
         void StartConversation(StoryFilm film)
         {
             if (PushingCart) yard.Cart.TogglePush();
+            if (film!=StoryFilm.Supper) Sale.Finish();
             Story.Begin(film);
         }
 
@@ -242,11 +253,14 @@ namespace Quadrifoglio
 
         void Sell()
         {
-            int payment = Ledger.Sell(CartAtSale);
-            yard.Cart.ShowLoad(Ledger.CartLoad);
+            bool includeCart=CartAtSale;
+            int hand=Ledger.Stems, cart=includeCart ? Ledger.CartLoad : 0;
+            int payment = Ledger.Sell(includeCart);
             if (payment <= 0) return;
-            Notify($"You earned {HarvestLedger.Money(payment)}");
-            if (Story.MetGrandpa && !Story.FirstDelivery) StartConversation(StoryFilm.Supper);
+            bool first=Story.MetGrandpa && !Story.FirstDelivery;
+            Sale.Begin(hand,cart,payment,first);
+            if (first) StartConversation(StoryFilm.Supper);
+            else UpdateAim();
         }
 
         void Harvest()
@@ -255,7 +269,7 @@ namespace Quadrifoglio
             bool found = yard.Field.Pick(target, eyes.transform.position, player.forward, Ledger, picked, linked ? 2 : 0);
             if (picked.Count == 0) { rhythm.Reset(); return; }
             rhythm.Record(Time.time, Ledger.Equipped, Ledger.RhythmLevel, linked);
-            yard.Tools.Stroke(linked);
+            yard.Tools.Begin(picked,player.forward,rhythm,linked);
             if (linked) Notify("On beat!");
             Feedback.Show(picked, yard.Field.Lucky);
             if (found)

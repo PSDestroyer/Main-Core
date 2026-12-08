@@ -5,7 +5,9 @@ namespace Quadrifoglio
     public sealed class FodderCart : MonoBehaviour
     {
         CharacterController axle;
-        Transform pile;
+        Transform pile, gate;
+        public Vector3 UnloadLip => transform.TransformPoint(new Vector3(0,.61f,.64f));
+        public void OpenGate(float amount) => gate.localRotation = Quaternion.Euler(98f*amount,0,0);
         readonly Transform[] wheels = new Transform[2];
         public bool Pushing { get; private set; }
 
@@ -15,7 +17,14 @@ namespace Quadrifoglio
             foreach (int side in new[] { -1, 1 })
             {
                 Part("Sideboard",new(side*.45f,.68f,0),new(.08f,.45f,1.12f),wood);
-                Part("Sideboard",new(0,.68f,side*.52f),new(.90f,.45f,.08f),wood);
+                var board=Part("End board",new(0,.68f,side*.52f),new(.90f,.45f,.08f),wood);
+                if (side==1)
+                {
+                    gate=new GameObject("Tailgate hinge").transform;
+                    gate.SetParent(transform,false);
+                    gate.localPosition=new(0,.455f,.52f);
+                    board.SetParent(gate,true);
+                }
                 Part("Handle",new(side*.34f,.68f,-.71f),new(.065f,.065f,.64f),wood);
                 var wheel = Part("Wheel",new(side*.54f,.33f,0),new(.64f,.07f,.64f),iron,PrimitiveType.Cylinder);
                 wheel.localRotation = Quaternion.Euler(0,0,90);

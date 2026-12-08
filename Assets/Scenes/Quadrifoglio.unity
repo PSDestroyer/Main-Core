@@ -463,11 +463,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Quadrifoglio.FieldSession
   fieldMaterial: {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   pluckSound: {fileID: 8300000, guid: 5c6f03b3631ad4d1b96739a2b33de7d8, type: 3}
+  rakeScrape: {fileID: 8300000, guid: 7bdd484ac6fbb4ea2810e3a063d0c29d, type: 3}
+  scytheSwish: {fileID: 8300000, guid: c5fe4db59d88148358a357dea61e738b, type: 3}
   promiseCard: {fileID: 2800000, guid: 8e39b22e3d64e4c3e9701baf66700406, type: 3}
   signedCard: {fileID: 2800000, guid: 799f860e8a4224f668039da04f2b59eb, type: 3}
   tinSound: {fileID: 8300000, guid: 1d6492a04f8154a638f7d4a311aecdbb, type: 3}
   paperSound: {fileID: 8300000, guid: 3ef8be9c720d74526ae2b08f01743f7f, type: 3}
   bucketSound: {fileID: 8300000, guid: 87a64438897b84a73b1423cb500452c4, type: 3}
+  saleCoins: {fileID: 8300000, guid: 0699a54d73da4f72ae313e0ba767040f, type: 3}
+  gateClack: {fileID: 8300000, guid: caf61e79b8074b0c8dcbf157dd95a2bf, type: 3}
+  fodderThump: {fileID: 8300000, guid: 5b13c05fde54452c9d25a39c2103092a, type: 3}
 --- !u!4 &1435108752
 Transform:
   m_ObjectHideFlags: 0

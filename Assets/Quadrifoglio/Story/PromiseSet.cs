@@ -128,6 +128,7 @@ namespace Quadrifoglio
             Arm=Group("Grandpa's picking arm",grandpa,new(.28f,.73f,-.04f));
             Part("Sleeve",Arm,new(.10f,-.15f,-.10f),new(.22f,.39f,.23f),timber,PrimitiveType.Capsule);
             Part("Hand",Arm,new(.12f,-.39f,-.20f),new(.16f,.18f,.19f),ivory,PrimitiveType.Sphere);
+            Part("Index finger",Arm,new(.12f,-.456f,-.282f),new(.055f,.083f,.075f),ivory,PrimitiveType.Sphere);
             Part("Other sleeve",grandpa,new(-.32f,.42f,-.05f),new(.23f,.34f,.26f),timber,PrimitiveType.Capsule);
             Bucket=Group("Rabbit's pail",root,PailPosition);
             Part("Pail",Bucket,new(0,.22f,0),new(.65f,.22f,.65f),metal,PrimitiveType.Cylinder);
@@ -148,6 +149,16 @@ namespace Quadrifoglio
             Basket=Group("Picking basket",root,new(.24f,1.06f,8.75f));
             Part("Basket base",Basket,new(0,.12f,0),new(.47f,.12f,.36f),plank,PrimitiveType.Cylinder);
             Part("Basket opening",Basket,new(0,.244f,0),new(.39f,.006f,.30f),timber,PrimitiveType.Cylinder);
+            for (int i=0;i<3;i++)
+                Part("Woven band",Basket,new(0,.055f+i*.069f,0),new(.482f,.012f,.374f),timber,PrimitiveType.Cylinder);
+            for (int i=0;i<12;i++)
+            {
+                float a=i*Mathf.PI/12, b=(i+1)*Mathf.PI/12;
+                var from=new Vector3(.21f*Mathf.Cos(a),.22f+.22f*Mathf.Sin(a),0);
+                var to=new Vector3(.21f*Mathf.Cos(b),.22f+.22f*Mathf.Sin(b),0);
+                var handle=Part("Basket handle",Basket,(from+to)*.5f,new(.019f,(to-from).magnitude+.006f,.024f),timber);
+                handle.localRotation=Quaternion.FromToRotation(Vector3.up,to-from);
+            }
             for(int i=0;i<2;i++)
             {
                 var stem=Group("Grandpa's sample",root,new(1.34f+i*.08f,1.055f,8.70f));

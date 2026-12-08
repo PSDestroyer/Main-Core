@@ -49,6 +49,8 @@ namespace Quadrifoglio
                 if (game.ScreenMode == FieldSession.View.Journal) Journal();
                 else MessagePanel();
             }
+            if (game.ScreenMode==FieldSession.View.Field || game.ScreenMode==FieldSession.View.Film && game.Story.Film==StoryFilm.Supper)
+                SaleReceipt();
             if (Event.current.type == EventType.Repaint) pendingClick = false;
             GUI.matrix = old;
         }
@@ -90,6 +92,15 @@ namespace Quadrifoglio
             Fill(20,height-47,785,29,overlay);
             Text(32,height-42,769,21,"WASD  Move     Shift  Run     Click  Harvest     E  Interact     Tab  Skills     Esc  Pause",14,Color.white);
         }
+        void SaleReceipt()
+        {
+            float alpha=game.Sale.ReceiptOpacity;
+            if (alpha<=0) return;
+            float y=game.ScreenMode==FieldSession.View.Film ? 32 : game.Ledger.OwnsCart ? 114 : 85;
+            Fill(width-236,y,216,28,new Color(overlay.r,overlay.g,overlay.b,overlay.a*alpha));
+            Text(width-227,y,196,28,game.Sale.Receipt,16,new Color(.96f,.91f,.72f,alpha),true,TextAnchor.MiddleRight);
+        }
+
         void Banner(float y,string message)
         {
             Fill(width/2-270,y,540,32,overlay);

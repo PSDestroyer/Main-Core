@@ -9,6 +9,7 @@ namespace Quadrifoglio
         const float Lens = 46f;
         readonly FieldSession game;
         readonly PromiseSet set;
+        internal PromiseSet FarmProps => set;
         readonly Farmyard yard;
         readonly Camera eyes;
         readonly Transform player;
@@ -111,8 +112,9 @@ namespace Quadrifoglio
             elapsed+=dt;
             float t=Mathf.Clamp01(elapsed/Lines[shot].Duration);
             Pose(t);
-            if (skip) { Finish(); return; }
+            if (skip) { if(Film==StoryFilm.Supper) game.Sale.Finish(); Finish(); return; }
             if (t<1 && !(next && elapsed>.15f)) return;
+            if (Film==StoryFilm.Supper && shot==0) game.Sale.Finish();
             Pose(1);
             if (shot+1==Lines.Length) Finish();
             else { shot++; EnterShot(); }
@@ -218,10 +220,12 @@ namespace Quadrifoglio
             {
                 if (shot==0)
                 {
+                    // Keep the sale in first person for the basket tip before cutting to Grandpa.
+                    if (progress < .30f) return;
+                    t=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,1,progress));
                     set.Arm.localRotation=Quaternion.Euler(36*Mathf.Sin(t*Mathf.PI),0,0);
                     set.Hay.gameObject.SetActive(true);
-                    set.Hay.position=Vector3.Lerp(new(1.43f,1.39f,9.07f),set.MangerPosition+Vector3.up*.405f,t)
-                                    + Vector3.up*(.45f*Mathf.Sin(t*Mathf.PI));
+                    set.Hay.position=set.MangerPosition+Vector3.up*.405f;
                     CameraAt(new(2.85f,1.60f,6.54f),new(2.18f,.98f,8.98f));
                 }
                 if (shot==1)

@@ -8,9 +8,15 @@ namespace Quadrifoglio
         readonly Material wood, iron;
         readonly GameObject[] held = new GameObject[3];
         readonly Dictionary<Collider, FieldTool> offers = new();
-        FieldTool visible;
-        bool returning;
-        float lastStroke = float.NegativeInfinity;
+        Transform camera, thumb, fingers, sleeve;
+        Transform active;
+        Vector3 firstContact,lastContact,axis;
+        Vector3 previousTip;
+        bool chained;
+        float span;
+        public bool IsPresented => active!=null;
+        public Vector3 WorkingPoint { get; private set; }
+
 
         public ToolRack(Material wood, Material iron)
         {
@@ -56,7 +62,7 @@ namespace Quadrifoglio
             return root;
         }
 
-        static void Bar(Transform parent, string name, Vector3 a, Vector3 b, float width, float depth, Material material)
+        static Transform Bar(Transform parent, string name, Vector3 a, Vector3 b, float width, float depth, Material material)
         {
             var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
             obj.name = name;
@@ -67,42 +73,131 @@ namespace Quadrifoglio
             t.localPosition = (a + b) * .5f;
             t.localRotation = Quaternion.FromToRotation(Vector3.up, b - a);
             t.localScale = new Vector3(width, (b-a).magnitude, depth);
+            return t;
         }
 
-        public void AttachToCamera(Transform camera)
+        static Transform RoundedPart(Transform parent,string name,Vector3 position,Vector3 size,Material material)
         {
+            var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            obj.name=name;
+            obj.GetComponent<Collider>().enabled=false;
+            obj.GetComponent<Renderer>().sharedMaterial=material;
+            var t=obj.transform;
+            t.SetParent(parent,false);
+            t.localPosition=position;
+            t.localScale=size;
+            return t;
+        }
+
+        public void AttachToCamera(Transform eye,Material glove)
+        {
+            camera=eye;
+            var hand=new GameObject("Picking glove").transform;
+            hand.SetParent(eye,false);
+            sleeve=RoundedPart(eye,"Work sleeve",Vector3.zero,Vector3.one,wood);
+            sleeve.gameObject.SetActive(false);
+            RoundedPart(hand,"Knitted cuff",new(.013f,-.009f,-.018f),new(.123f,.080f,.084f),glove);
+            RoundedPart(hand,"Palm",new(-.009f,.004f,.048f),new(.116f,.064f,.14f),glove);
+            fingers=new GameObject("Fingers").transform;
+            fingers.SetParent(hand,false); fingers.localPosition=new(-.02f,.012f,.085f);
+            for(int i=0;i<4;i++)
+            {
+                float x=(i-1.5f)*.026f;
+                var end=new Vector3(x,-.014f,.068f-.009f*Mathf.Abs(i-1));
+                Bar(fingers,"Finger",new(x,0,0),end,.023f,.025f,glove);
+                RoundedPart(fingers,"Fingertip",end+new Vector3(0,-.013f,.008f),new(.025f,.047f,.028f),glove);
+            }
+            thumb=Bar(hand,"Thumb",new(-.054f,0,.036f),new(-.088f,-.019f,.110f),.035f,.033f,glove);
+            held[(int)FieldTool.Hand]=hand.gameObject;
+            hand.gameObject.SetActive(false);
             foreach (var tool in new[] { FieldTool.Rake, FieldTool.Scythe })
             {
-                var model = Model(tool, camera);
-                model.localScale = Vector3.one * .54f;
-                held[(int)tool] = model.gameObject;
+                var model=Model(tool,eye);
+                held[(int)tool]=model.gameObject;
                 model.gameObject.SetActive(false);
             }
         }
 
-        public void Stroke(bool linked)
+        public void Begin(List<Transform> picked,Vector3 forward,ToolRhythm rhythm,bool linked)
         {
-            returning = linked && !returning;
-            lastStroke = Time.time;
+            previousTip=WorkingPoint;
+            chained=linked;
+            axis=rhythm.Tool==FieldTool.Rake ? -forward : Vector3.Cross(Vector3.up,forward);
+            if(rhythm.Reverse) axis=-axis;
+            if(rhythm.Tool!=FieldTool.Hand)
+                picked.Sort((a,b)=>Vector3.Dot(a.position-b.position,axis).CompareTo(0f));
+            firstContact=picked[0].position+Vector3.up*.10f;
+            lastContact=picked[picked.Count-1].position+Vector3.up*.10f;
+            span=Vector3.Dot(lastContact-firstContact,axis);
+            if(rhythm.Tool!=FieldTool.Hand && span<.45f)
+            {
+                float pad=(.45f-span)*.5f;
+                firstContact-=axis*pad; lastContact+=axis*pad; span=.45f;
+            }
         }
 
-        public void Present(FieldTool tool)
+        public float ContactFraction(Vector3 root) =>
+            span<.001f ? .5f : Mathf.Clamp01(Vector3.Dot(root-firstContact,axis)/span);
+
+        public void Present(FieldTool tool,bool show,ToolRhythm rhythm)
         {
-            if (visible != tool)
+            float age=rhythm.Age(Time.time);
+            bool working=rhythm.Stroke>0 && rhythm.Tool==tool;
+            float release=rhythm.Armed ? ToolRhythm.Close : ToolRhythm.Open;
+            bool moving=working && age<release+.20f;
+            var desired=show && (tool!=FieldTool.Hand || moving) ? held[(int)tool].transform : null;
+            if(active!=desired)
             {
-                if (visible != FieldTool.Hand) held[(int)visible].SetActive(false);
-                if (tool != FieldTool.Hand) held[(int)tool].SetActive(true);
-                visible = tool;
-                returning = false;
-                lastStroke = float.NegativeInfinity;
+                if(active) active.gameObject.SetActive(false);
+                active=desired;
+                if(active) active.gameObject.SetActive(true);
+                sleeve.gameObject.SetActive(active && tool==FieldTool.Hand);
             }
-            if (tool == FieldTool.Hand) return;
-            float t = Mathf.Clamp01((Time.time - lastStroke) / .32f);
-            float swing = Mathf.Sin(t * Mathf.PI);
-            if (returning) swing = -swing;
-            var grip = held[(int)tool].transform;
-            grip.localPosition = new Vector3(.31f, -.44f, .40f + (tool == FieldTool.Rake ? .17f * swing : 0));
-            grip.localRotation = Quaternion.Euler(65 + 10*swing, -10 - (tool == FieldTool.Scythe ? 55*swing : 0), -12);
+            if(!active) return;
+            var idle=camera.TransformPoint(new Vector3(.29f,-.39f,.42f));
+            var rotation=camera.rotation*Quaternion.Euler(65,-10,-12);
+            if(tool==FieldTool.Hand)
+            {
+                var pinch=firstContact+Vector3.up*.008f;
+                float squeeze=Mathf.SmoothStep(0,1,(age-.045f)/.06f);
+                var handPos=Vector3.Lerp(idle,pinch,Mathf.SmoothStep(0,1,age/ToolRhythm.ContactStart));
+                var lifted=camera.TransformPoint(new Vector3(.12f,-.12f,.55f));
+                handPos=Vector3.Lerp(handPos,lifted,Mathf.SmoothStep(0,1,(age-.105f)/.13f));
+                WorkingPoint=Vector3.Lerp(handPos,idle,Mathf.SmoothStep(0,1,(age-.25f)/.19f));
+                active.rotation=camera.rotation*Quaternion.Euler(12,-20,-25);
+                active.localScale=Vector3.one*Mathf.Clamp(Vector3.Distance(camera.position,WorkingPoint)*1.5f,1,2.4f);
+                active.position=WorkingPoint-active.TransformVector(new Vector3(-.033f,-.020f,.146f));
+                var wrist=active.TransformPoint(new Vector3(.018f,-.01f,-.047f));
+                var elbow=camera.TransformPoint(new Vector3(.54f,-.57f,.14f));
+                sleeve.position=(elbow+wrist)*.5f;
+                sleeve.rotation=Quaternion.FromToRotation(Vector3.up,wrist-elbow);
+                sleeve.localScale=new(.133f,Vector3.Distance(wrist,elbow)+.06f,.122f);
+                fingers.localRotation=Quaternion.Euler(33*squeeze,0,0);
+                thumb.localRotation=Quaternion.FromToRotation(Vector3.up,new Vector3(-.034f+.039f*squeeze,-.019f,.074f));
+                return;
+            }
+            active.SetPositionAndRotation(idle,rotation);
+            active.localScale=Vector3.one*.54f;
+            if(!moving) return;
+            var edge=tool==FieldTool.Rake ? new Vector3(0,1.25f,-.17f) : new Vector3(-.46f,1.30f,-.04f);
+            Vector3 idleTip=active.TransformPoint(edge);
+            float sweep=Mathf.InverseLerp(ToolRhythm.ContactStart,ToolRhythm.ContactEnd,age);
+            var tip=Vector3.Lerp(firstContact,lastContact,sweep);
+            if(age<ToolRhythm.ContactStart)
+                tip=Vector3.Lerp(chained ? previousTip : idleTip,firstContact,Mathf.SmoothStep(0,1,age/ToolRhythm.ContactStart));
+            // Lift the rake teeth or carry the blade through to the far side, then hold for a linked swing.
+            float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(ToolRhythm.ContactEnd,ToolRhythm.Open,age));
+            tip+=lift*(tool==FieldTool.Rake ? Vector3.up*.22f : axis*.24f+Vector3.up*.10f);
+            float recover=Mathf.SmoothStep(0,1,Mathf.InverseLerp(release,release+.20f,age));
+            tip=Vector3.Lerp(tip,idleTip,recover);
+            var shaft=tip-idle;
+            if(shaft.sqrMagnitude<.001f) return;
+            var across=Vector3.ProjectOnPlane(camera.right,shaft).normalized;
+            var aim=Quaternion.LookRotation(Vector3.Cross(across,shaft).normalized,shaft.normalized);
+            active.rotation=Quaternion.Slerp(aim,rotation,recover);
+            active.localScale=new(.68f,Mathf.Lerp(shaft.magnitude/edge.y,.54f,recover),.68f);
+            active.position=tip-active.TransformVector(edge);
+            WorkingPoint=tip;
         }
     }
 }

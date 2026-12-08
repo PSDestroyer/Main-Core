@@ -9,7 +9,8 @@ namespace Quadrifoglio
         readonly List<Material> materials = new();
         Material surface;
         public Transform Grandpa { get; private set; }
-        public Transform Rabbit { get; private set; }
+        public Transform[] Rabbits { get; } = new Transform[3];
+        public Transform Rabbit => Rabbits[0];
         public CloverField Field { get; private set; }
         public FodderCart Cart { get; private set; }
         public ToolRack Tools { get; private set; }
@@ -81,7 +82,7 @@ namespace Quadrifoglio
                 var p = new Vector3(3.3f+i*.76f,0,8.9f+i%2*.52f);
                 var rabbit = new GameObject("Rabbit").transform;
                 rabbit.SetParent(transform,false); rabbit.position=p;
-                if (i==0) Rabbit=rabbit;
+                Rabbits[i]=rabbit;
                 Shape("Body",PrimitiveType.Sphere,p+new Vector3(0,.23f,0),new(.47f,.43f,.62f),chalk).transform.SetParent(rabbit,true);
                 Shape("Head",PrimitiveType.Sphere,p+new Vector3(0,.42f,-.22f),Vector3.one*.34f,chalk).transform.SetParent(rabbit,true);
                 Shape("Tail",PrimitiveType.Sphere,p+new Vector3(0,.28f,.29f),Vector3.one*.17f,chalk).transform.SetParent(rabbit,true);
@@ -91,6 +92,14 @@ namespace Quadrifoglio
                     Shape("Ear",PrimitiveType.Sphere,p+new Vector3(side*.075f,.62f,-.19f),new(.09f,.31f,.1f),chalk).transform.SetParent(rabbit,true);
                     Shape("Eye",PrimitiveType.Sphere,p+new Vector3(side*.106f,.45f,-.343f),Vector3.one*.042f,charcoal).transform.SetParent(rabbit,true);
                     Shape("Hind paw",PrimitiveType.Sphere,p+new Vector3(side*.16f,.095f,.16f),new(.19f,.14f,.27f),chalk).transform.SetParent(rabbit,true);
+                }
+                var face = new GameObject("Face").transform;
+                face.SetParent(rabbit,false);
+                face.localPosition = new Vector3(0,.36f,-.16f);
+                for (int j=rabbit.childCount-1;j>=0;j--)
+                {
+                    var child=rabbit.GetChild(j);
+                    if (child.name is "Head" or "Nose" or "Eye" or "Ear") child.SetParent(face,true);
                 }
             }
             Tools = new ToolRack(wood, chalk);
