@@ -45,7 +45,10 @@ namespace Quadrifoglio.Editor
             FarmLandscape.TuscanValley(session.GetComponent<Farmyard>());
             FarmLandscape.FinishFarmStops(session.GetComponent<Farmyard>());
             FarmLandscape.ArrangeBarnShop(session.GetComponent<Farmyard>());
+            FarmLandscape.PlaceCombine(session);
+            FarmLandscape.PlaceVintner(session);
             FarmSolids.Apply(session.GetComponent<Farmyard>());
+            PostalTrailBake.Bake();
             StoreArt(session,library);
             EditorSceneManager.MarkSceneDirty(scene);
             if(!EditorSceneManager.SaveScene(scene))throw new IOException("Could not save the farm scene.");

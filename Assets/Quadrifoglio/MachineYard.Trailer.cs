@@ -6,13 +6,9 @@ namespace Quadrifoglio
     {
         static readonly Vector3 HitchPin=new(0,.50f,-1.33f);
         static readonly Vector3 TrailerBed=new(0,.15f,-2.18f);
-        static readonly Vector3 BodyCentre=TrailerBed+Vector3.up*.11f;
-        static readonly Vector3 BodyHalfExtents=new(1.0f,.63f,1.18f);
         const float TongueToAxle=2.34f, HalfTrack=.90f, TrailerWheelRadius=.38f, MaximumFold=70f;
         [SerializeField] Transform trailerPivot;
         [SerializeField] Transform[] trailerWheels=new Transform[2];
-        // Only the driver is excluded. A second solid hit always blocks the rig.
-        readonly Collider[] trailerContacts=new Collider[2];
         float articulation;
         internal Vector3 TrailerLip=>trailerGate.position;
         internal Vector3 TrailerBedPosition=>trailerPivot.TransformPoint(TrailerBed);
@@ -39,18 +35,10 @@ namespace Quadrifoglio
             }
             pile=Box(pivot,"Trailer clover",TrailerBed+Vector3.up*.14f,new(1.55f,.1f,2.1f),palette.Get(Pigment.Orchard),PrimitiveType.Sphere);
             pile.gameObject.SetActive(false);
-            var parkedBody=pivot.gameObject.AddComponent<BoxCollider>();
-            parkedBody.center=BodyCentre;parkedBody.size=BodyHalfExtents*2;
             return pivot;
         }
 
-        bool Blocked(Vector3 centre,Vector3 extents,Quaternion rotation,Collider driver)
-        {
-            int count=Physics.OverlapBoxNonAlloc(centre,extents,trailerContacts,rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            return count>1 || count==1 && trailerContacts[0]!=driver;
-        }
-
-        internal bool TryTow(Pose before,Pose after,Collider driver)
+        internal bool TryTow(Pose before,Pose after)
         {
             var oldPin=before.position+before.rotation*HitchPin;
             var newPin=after.position+after.rotation*HitchPin;
@@ -62,8 +50,6 @@ namespace Quadrifoglio
             var newHeading=oldHeading*Quaternion.Euler(0,turn,0);
             float fold=Mathf.DeltaAngle(after.rotation.eulerAngles.y,newHeading.eulerAngles.y);
             if(Mathf.Abs(fold)>MaximumFold && Mathf.Abs(fold)>Mathf.Abs(articulation))return false;
-            if(Blocked(newPin+newHeading*BodyCentre,BodyHalfExtents,newHeading,driver)
-                || Blocked(newPin+newHeading*new Vector3(0,0,-.54f),new Vector3(.22f,.065f,.49f),newHeading,driver))return false;
 
             articulation=fold;
             trailerPivot.localRotation=Quaternion.Euler(0,fold,0);

@@ -13,7 +13,8 @@ namespace Quadrifoglio
         [SerializeField] Camera eyes;
         [SerializeField] SceneLookup<Collider,LoreSite> hits=new();
         [SerializeField] SceneLookup<LoreSite,Transform> sites=new();
-        [SerializeField] Transform lens,coinHand,coin,coinFace,dewLight,copperHead,reflection,moon,guests,saucer,present,tracks,keeper,market;
+        [SerializeField] Transform lens,coinHand,coin,coinFace,dewLight,copperHead,reflection,moon,guests,saucer,present,tracks,market;
+        PostalFootprints postalTrail;
         [SerializeField] Transform[] rubble=new Transform[3];
         [SerializeField] Vector3[] fallen=new Vector3[3];
         [SerializeField] Vector3 bowlHome;
@@ -71,10 +72,7 @@ namespace Quadrifoglio
             Ball(piskie,"A brass lantern",new(.16f,.18f,-.07f),new(.085f,.13f,.085f),Pigment.Brass);
             var wall=Target(LoreSite.Wall,"The fallen wall",WallSite,new(2.4f,1.35f,.85f));
             wallHit=wall.GetComponent<BoxCollider>();
-            keeper=Group(wall,"The wall spriggan",new(.83f,.18f,-.1f));Folk(keeper,Vector3.zero,.8f,Pigment.Orchard);
             for(int s=-1;s<=1;s+=2){
-                Part(keeper,"Crooked twig antler",new(s*.14f,.78f,0),new(.039f,.30f,.031f),Pigment.Timber).localEulerAngles=new(10,0,-s*22);
-                Part(keeper,"Twig fork",new(s*.19f,.82f,.01f),new(.023f,.15f,.026f),Pigment.Timber).localEulerAngles=new(8,0,-s*51);
                 Ball(guests,"Spoon",new(s*.13f,.055f,-.08f),new(.043f,.015f,.066f),Pigment.Brass);
             }
             for(int i=0;i<5;i++)Ball(wall,"Mossy foundation",new(-1.25f+i*.55f,.23f,.2f),new(.64f,.47f,.57f),Pigment.Paving);
@@ -172,7 +170,7 @@ namespace Quadrifoglio
             if(t>=1){Object.Destroy(inspection.gameObject);inspection=null;}
         }
         internal void HideHands(){
-            Show(lens,false);Show(coinHand,false);
+            Show(lens,false);Show(coinHand,false);Show(tracks,false);postalTrail?.Hide();
             if(inspection){Show(inspection,false);Object.Destroy(inspection.gameObject);inspection=null;}
         }
         void Stem(Transform root,bool four,Pigment tone)
@@ -239,21 +237,18 @@ namespace Quadrifoglio
             Show(reflection,lore.Night && lore.Growing(Variety.Moon));
             reflection.localScale=Vector3.one*(1+.08f*Mathf.Sin(time*2.4f));
             Show(moon,lore.Night && lore.SawReflection && lore.Growing(Variety.Moon));
-            bool visitors=lore.Night && lore.Lens && !lore.Bowled;
+            bool visitors=lore.Night && lore.CanSeeSecrets && !lore.Bowled;
             Show(sites[LoreSite.Guests],visitors || lore.Bowled);
             Show(guests,visitors);Show(saucer,lore.Bowled);Show(present,lore.GiftReady);
             guestHit.enabled=visitors || lore.SupperTonight || lore.GiftReady || lore.Bowled && lore.Holding(CloverField.Gift.Silver);
             yard.Dish.position=bowlHome+Vector3.right*(lore.Night && !lore.Bowled?.48f:0);
             Show(tracks,lore.Lens);
             if(lore.Lens){
-                var eye=eyes.transform.position;
-                for(int i=0;i<tracks.childCount;i++){
-                    var patch=tracks.GetChild(i);Show(patch,(patch.position-eye).sqrMagnitude<40f);
-                }
-            }
-            Show(sites[LoreSite.Piskie],lore.Lens && lore.PiskieAwake || yard.Field.Delivered(CloverField.Gift.Violet) && !lore.ToyKept);
-            Show(keeper,lore.Lens);
-            wallHit.enabled=lore.Lens && (lore.Stones<3 || lore.Holding(CloverField.Gift.Ivory));
+                postalTrail??=new PostalFootprints(tracks);
+                postalTrail.ShowFrom(lore.TrailStart,lore.TrailEnd);
+            }else postalTrail?.Hide();
+            Show(sites[LoreSite.Piskie],lore.CanSeeSecrets && lore.PiskieAwake || yard.Field.Delivered(CloverField.Gift.Violet) && !lore.ToyKept);
+            wallHit.enabled=lore.CanSeeSecrets && lore.Stones<3;
             for(int i=0;i<3;i++)rubble[i].localPosition=i<lore.Stones?new(-.89f+i*.60f,.53f,.15f):fallen[i];
             Show(sites[LoreSite.Crack],lore.CrackReady);
             Show(market,lore.MarketOpen);

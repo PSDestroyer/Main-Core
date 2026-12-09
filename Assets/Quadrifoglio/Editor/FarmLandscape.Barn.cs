@@ -19,6 +19,15 @@ namespace Quadrifoglio.Editor
             var shell=Group(hall,"Fienile",hall.InverseTransformPoint(new Vector3(floor.position.x,0,floor.position.z)));
             foreach(string name in new[]{"Rear barn wall","Barn front wall","Barn side wall"})
                 foreach(var wall in Children(hall,name))wall.GetComponent<Renderer>().sharedMaterial=paints["Plaster"];
+
+            // Recess the plaster behind the inner faces of the portal bricks.
+            const float plasterSetback=.02f;
+            foreach(var wall in Children(hall,"Barn front wall")){
+                float side=Mathf.Sign(wall.localPosition.x-shell.localPosition.x);
+                wall.localPosition+=Vector3.right*(side*plasterSetback*.5f);
+                wall.localScale-=Vector3.right*plasterSetback;
+            }
+
             foreach(string name in new[]{"Open sliding door","Painted door brace","Door frame","Door rail","Gable boards"})
                 Drop(hall,name);
             foreach(var roof in Children(hall,"Roof slope"))roof.GetComponent<Renderer>().enabled=false;

@@ -11,7 +11,7 @@ namespace Quadrifoglio
         public enum Stop { None, Ada, Mailbag, Mailbox, Cache, Rabbit, Mulberry, Apple, Sails, Sun }
         public static readonly string[] PinNames={"Rabbit","Mulberry","Apple","Mill sails","Setting sun"};
         public static readonly string[] PinHints={"Beside the rabbit pen","Under the mulberry trees","At the orchard packing bench","Beside the mill bank","Among the meadow hay bales"};
-        static readonly string[] Titles={"Mailbag stowaway","The fallen mailbag","One last letter"};
+        internal static readonly string[] Titles={"Mailbag stowaway","The fallen mailbag","One last letter"};
         readonly bool[] album=new bool[PinNames.Length];
         HarvestLedger ledger;
         [SerializeField] PostRouteProps props;
@@ -35,6 +35,7 @@ namespace Quadrifoglio
         public void ToggleTracking()=>Tracking=Discovered && JobsDone<3 && !Tracking;
         public Stop Destination=>!Accepted || errandDone || JobsDone==0 && ledger.Stems>=6 ? Stop.Ada :
             JobsDone switch{0=>Stop.None,1=>Stop.Mailbag,_=>Stop.Mailbox};
+        internal Vector3 PostwomanPosition=>props.Position(Stop.Ada);
         public Vector3 DestinationPosition=>props.Position(Destination);
         public string DestinationName=>Destination switch{Stop.Ada=>"Ada's desk",Stop.Mailbag=>"Grove mailbag",Stop.Mailbox=>"Mill mailbox",_=>"Prato dei Conigli"};
         public string Title=>JobsDone==3?"The route is open":Titles[JobsDone];
@@ -42,7 +43,7 @@ namespace Quadrifoglio
         {
             get
             {
-                if(JobsDone==3)return "All three errands complete. Ada has a tip about the old packing bench.";
+                if(JobsDone==3)return CacheFound?"All errands complete. Packing-bench cache found.":"Ask Ada about the old packing bench.";
                 if(!Accepted)return JobsDone==0?"Find the old post desk.":"Visit Ada for her next errand.";
                 if(errandDone)return "Return to Ada at her desk for your reward.";
                 return JobsDone switch{
@@ -54,7 +55,8 @@ namespace Quadrifoglio
         public string Reward=>JobsDone switch{0=>"Basket pocket  ·  +4 capacity",1=>"Postage refund  ·  $0.20",2=>"Delivery fee  ·  $0.35",_=>"Basket pocket fitted  ·  $0.55 earned"};
         public string Prompt=>Aim switch{
             Stop.Ada when !Discovered=>"E · Greet the stranger",
-            Stop.Ada=>JobsDone==3?"E · Chat with Ada":Accepted && (errandDone || JobsDone==0 && ledger.Stems>=6)?"E · Finish Ada's errand":"E · Talk to Ada",
+            Stop.Ada when JobsDone==3=>CacheFound?null:"E · Ask about the packing bench",
+            Stop.Ada=>Accepted && (errandDone || JobsDone==0 && ledger.Stems>=6)?"E · Finish Ada's errand":"E · Talk to Ada",
             Stop.Mailbag when JobsDone==1 && Accepted && !errandDone=>"E · Set the mailbag upright",
             Stop.Mailbox when HasMillLetter=>"E · Post Ada's letter",
             Stop.Cache when !CacheFound=>"E · Lift the loose brick",
@@ -81,13 +83,13 @@ namespace Quadrifoglio
             if(Aim==Stop.Ada){Discovered=true;Talk();return true;}
             if(Aim==Stop.Mailbag || Aim==Stop.Mailbox){
                 errandDone=true;
-                if(Aim==Stop.Mailbag){props.LiftMailbag();Say("The letters are dry and the bag is upright. Let Ada know.",paper);}
-                else {props.PostLetter();Say("The flag goes up. The restorer by the racing car waves you over.",paper);}
+                if(Aim==Stop.Mailbag){props.LiftMailbag();Say("Mailbag upright. Report back to Ada.",paper);}
+                else {props.PostLetter();Say("Letter posted. Lorenzo is beside the racing car at the mill.",paper);}
                 return true;
             }
             if(Aim==Stop.Cache){
                 CacheFound=true;ledger.Credit(27);props.OpenCache();
-                Say("A scratched message: “Emergency carrot fund.” You found $0.27.",coins);
+                Say("Found $0.27 under the loose brick.",coins);
                 return true;
             }
             int pin=(int)Aim-(int)Stop.Rabbit;
@@ -96,7 +98,7 @@ namespace Quadrifoglio
             if(Pins==album.Length){
                 ledger.CompletePinSet();
                 Say("All five post-route pins! Your reward is an extra 25 cm of picking reach.",coins);
-            }else Say($"{PinNames[pin]} pin collected   ·   {Pins}/5   ·   View the pin album in Tab.",paper);
+            }else Say($"{PinNames[pin]} pin collected   ·   {Pins}/5   ·   View the pin album in {{Journal}}.",paper);
             return true;
         }
         internal void PresentSpeech(bool inField)
@@ -106,7 +108,7 @@ namespace Quadrifoglio
             props.AdaFace.Present(Time.time,Time.deltaTime,inField && (Aim==Stop.Ada || props.AdaMouth.Delivering));
         }
 
-        internal void AcceptBlue()=>AdaSays("Just right for my route book. Oh! That loose card is in Lucia’s handwriting. Why don’t you keep it?",paper);
+        internal void AcceptBlue()=>AdaSays("Take the loose postcard on my desk. Lucia wrote it.",paper);
 
         void AdaSays(string words,AudioClip cue)
         {
@@ -116,25 +118,25 @@ namespace Quadrifoglio
 
         void Talk()
         {
-            if(JobsDone==3){AdaSays("The orchard packers never trusted banks. Try the loose brick under their bench.",paper);return;}
+            if(JobsDone==3){AdaSays("Look under the loose brick at the old orchard packing bench.",paper);return;}
             if(!Accepted){
                 Accepted=true;
                 AdaSays(JobsDone switch{
-                    0=>"Hear that chewing? A kit's asleep in my mailbag. Bring six clovers to coax him out. I'll sew a pocket onto your basket.",
-                    1=>"My spare mailbag tipped over at Gelseto. Could you set it upright? Twenty cents for the trouble. I’m also looking for a blue leaf for my route book.",
-                    _=>"This one’s for Lorenzo. Take the wooden footbridge over the brook. His red mailbox is just beyond it, beneath the sails."},paper);
+                    0=>"Bring six ordinary clovers for the rabbit in my mailbag. I’ll add a pocket to your basket.",
+                    1=>"Set my fallen mailbag upright at Gelseto for $0.20. I also need a blue quadrifoglio for my route book.",
+                    _=>"Cross the wooden footbridge and post Lorenzo’s letter in the red mailbox by the windmill."},paper);
                 return;
             }
             if(JobsDone==0){
-                if(!ledger.TradeForPocket()){AdaSays("Six stems from your basket should tempt him. Listen, he's eating the envelopes again.",paper);return;}
+                if(!ledger.TradeForPocket()){AdaSays("I need six ordinary clovers from your basket.",paper);return;}
                 props.FreeRabbit();
-                AdaSays("Out you come, little stamp thief. There's your new pocket. Four more stems will fit.",coins);
+                AdaSays("Your new pocket holds four extra stems.",coins);
             }
             else{
                 if(!errandDone){AdaSays(Task,paper);return;}
                 int cents=JobsDone==1?20:35;ledger.Credit(cents);
-                AdaSays(JobsDone==1?"The post cart can find the turn again. Here's your $0.20.":
-                    "Here's $0.35. Between us, the orchard packers used to hide their change under the packing bench.",coins);
+                AdaSays(JobsDone==1?"Here’s your $0.20.":
+                    "Here’s $0.35. The packers hid their change beneath a loose brick under the orchard bench.",coins);
             }
             Accepted=false;errandDone=false;JobsDone++;if(JobsDone==3)Tracking=false;
         }

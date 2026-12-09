@@ -17,6 +17,7 @@ namespace Quadrifoglio
         public const int Total=5000000;
         [field: SerializeField] public OuterMeadows Meadows { get; private set; }
         public int Harvested { get; private set; }
+        internal int MapHarvestHundredths => (int)((long)Harvested*10000/Total);
         [field: SerializeField] public Texture2D StarterMap { get; private set; }
         public int StarterCut { get; private set; }
         bool starterMapDirty;
@@ -44,7 +45,7 @@ namespace Quadrifoglio
         readonly List<int> candidates=new(48);
         readonly List<Transform> visuals=new(48);
         internal enum Gift { Red, Blue, Silver, Green, Violet, Ivory, Gold }
-        internal static readonly string[] Recipients={"Nonno Enzo","Ada Bellini","the Folletti","Lorenzo the restorer","Nino the folletto","Pietro the wall keeper","your sister Lucia"};
+        internal static readonly string[] Recipients={"Nonno Enzo","Ada Bellini","the Folletti","Lorenzo the restorer","Nino the folletto","Adriano Vite","your sister Lucia"};
         static readonly Color32[] inks={new(210,60,56,255),new(67,146,235,255),new(182,208,222,255),new(72,202,90,255),new(170,99,213,255),new(243,222,177,255),new(240,178,45,255)};
         [SerializeField] Transform[] questPlants=new Transform[Recipients.Length];
         readonly Dictionary<Transform,Gift> gifts=new();

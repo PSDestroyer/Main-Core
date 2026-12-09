@@ -3,7 +3,7 @@ using Gift=Quadrifoglio.CloverField.Gift;
 
 namespace Quadrifoglio
 {
-    internal enum LoreSite { None, Dew, Copper, Reflection, Moon, Guests, Piskie, Wall, Crack, Rest, Drawing, Postcard, Restorer, Press, Plate, Wing, WellSeal, FamilyPhoto, OldPostcard, WoodenRabbit, MortarLeft, MortarMiddle, MortarRight }
+    internal enum LoreSite { None, Dew, Copper, Reflection, Moon, Guests, Piskie, Wall, Crack, Rest, Drawing, Postcard, Restorer, Press, Plate, Wing, WellSeal, FamilyPhoto, OldPostcard, WoodenRabbit, MortarLeft, MortarMiddle, MortarRight, Vintner }
 
     [System.Serializable]
     internal sealed partial class ValleyLore
@@ -21,7 +21,10 @@ namespace Quadrifoglio
         internal bool ToldGrandpa {get;private set;}
         internal bool SawReflection {get;private set;}
         internal int Stones {get;private set;}
-        internal bool HasLens=>game.Story.FirstDelivery;
+        internal bool HasLens=>game.Story.FirstDelivery && !game.Post.Discovered;
+        internal bool CanSeeSecrets=>Lens || (game.Story.FirstDelivery && game.Post.Discovered);
+        internal Vector3 TrailStart=>game.PlayerPosition;
+        internal Vector3 TrailEnd=>game.Post.PostwomanPosition;
         internal string Dialogue=>props.RestorerLine;
         internal Texture CarPhoto=>props.CarPhoto;
         internal Texture SitePhoto=>props.SitePhoto;
@@ -53,10 +56,14 @@ namespace Quadrifoglio
             props.Present(this,clock,0,Vector3.zero);
         }
         internal void Bind(System.Action<string> message){tell=message;}
-        internal void Look(Collider hit)=>Aim=props.Hit(hit);
+        [SerializeField] VineyardDancer vintner;
+        internal bool VintageRequested {get;private set;}
+        internal bool VintageBottled=>Finds.Has(Discovery.DancingVintage);
+        internal void Look(Collider hit)=>Aim=hit && vintner && hit.transform==vintner.transform?LoreSite.Vintner:props.Hit(hit);
+        internal bool CanUseLens=>HasLens && FreeHands;
         internal void ToggleLens()
         {
-            if(!HasLens || !FreeHands)return;
+            if(!CanUseLens)return;
             Lens=!Lens;spinTime=0;
         }
         internal void PutAway(){Lens=false;spinTime=0;props.HideHands();}
@@ -69,14 +76,20 @@ namespace Quadrifoglio
         }
         internal void Tick(float dt)
         {
+            if(vintner && vintner.AdvanceTasting(dt)){
+                Finds.Discover(Discovery.DancingVintage,vintner.transform.position);
+                game.CoinChime();
+                tell("Adriano’s vintage is complete. Grape-stamped CloverCoin added to your album.");
+            }
             props.PoseInspection(dt);clock+=dt;AdvanceKeepsakes(dt);
-            if(!FreeHands)PutAway();
+            if(!FreeHands || Lens && !HasLens)PutAway();
             spinTime=Mathf.Max(0,spinTime-dt);
             var origin=spinTime>0?Finds.Origin(Finds.Album[spinning]):Vector3.zero;
             props.Present(this,clock,spinTime,origin);
         }
         internal void AfterPost()
         {
+            if(Lens && game.Post.Discovered)PutAway();
             if(game.Post.LetterPosted && Job==Commission.SealedLetter)Job=Commission.AwaitingVisit;
         }
         internal void RecordGreen(Transform plant)
@@ -92,7 +105,6 @@ namespace Quadrifoglio
             if(Aim==LoreSite.Restorer && Job>=Commission.AwaitingVisit && Job<=Commission.SeekSpecimen && Holding(Gift.Green))return Gift.Green;
             if(Aim==LoreSite.Guests && Bowled && Holding(Gift.Silver))return Gift.Silver;
             if(Aim==LoreSite.Piskie && Holding(Gift.Violet))return Gift.Violet;
-            if(Aim==LoreSite.Wall && Stones==3 && Lens && Holding(Gift.Ivory))return Gift.Ivory;
             if(game.Post.Aim==PostRoute.Stop.Ada && game.Post.Discovered && Holding(Gift.Blue))return Gift.Blue;
             if(Aim==LoreSite.None && game.AtGrandpa && game.Story.MetGrandpa && Holding(Gift.Red))return Gift.Red;
             return null;
@@ -104,11 +116,10 @@ namespace Quadrifoglio
             switch(gift){
                 case Gift.Red:game.StartConversation(StoryFilm.FamilyPhoto);break;
                 case Gift.Blue:game.Post.AcceptBlue();break;
-                case Gift.Green:Job=Commission.Fresh;props.Speak("That green leaf is just the shape I need. Set it in the screw press.");break;
+                case Gift.Green:Job=Commission.Fresh;props.Speak("Set the green leaf in the screw press.");break;
                 case Gift.Silver:supperDay=DayNumber+(Night?1:0);
-                    tell("Three tiny seats appear. Come back to the saucer at the next sunset.");break;
-                case Gift.Violet:tell("Nino slips the leaf into his shoe. “Come on! Under your old treehouse. I kept something for you.”");break;
-                case Gift.Ivory:tell("Pietro holds up the ivory leaf. “Your wall too, now. Pick a patch of wet mortar and press it in.”");break;
+                    tell("Return to the saucer at the next sunset to meet the Folletti.");break;
+                case Gift.Violet:tell("Follow Nino’s lantern to the mulberry beneath the treehouse.");break;
             }
         }
         internal string JobText=>Job switch{
@@ -120,29 +131,36 @@ namespace Quadrifoglio
             Commission.Traced=>"Fit the finished badge to the front wing of the car.",
             _=>"The badge is fitted. Both photographs are in your field notes."};
         internal string GuestsText=>Finds.Has(Discovery.SupperGuests)?ToldGrandpa?"The fair trades under the mill after sunset.":"Show the first CloverCoin to Grandpa at his counter.":
-            Bowled?"Return to the little bowl on a later morning.":"After dark, inspect the big rabbit farm’s shifted supper dish through Grandpa’s clover.";
+            Bowled?"Return to the little bowl on a later morning.":game.Post.Discovered?"After dark, inspect the shifted supper dish at the big rabbit farm.":"After dark, inspect the big rabbit farm’s shifted supper dish through Grandpa’s clover.";
         internal string Prompt
         {
             get{
                 if(!FreeHands)return null;
                 if(Recipient() is Gift gift)return $"E · Give the {gift.ToString().ToLowerInvariant()} quadrifoglio to {CloverField.Recipients[(int)gift]}";
                 switch(Aim){
+                    case LoreSite.Vintner:
+                        if(vintner.Tasting)return "Adriano is tasting the vintage";
+                        if(VintageBottled)return null;
+                        if(!VintageRequested)return "E · Meet the dancing vintner";
+                        if(Holding(Gift.Ivory))return "E · Give Adriano the ivory quadrifoglio";
+                        return "E · Ask where to find the ivory clover";
                     case LoreSite.FamilyPhoto:return "E · Turn over Enzo’s photograph";
                     case LoreSite.OldPostcard:return "E · Read the loose postcard";
                     case LoreSite.WoodenRabbit:return "E · Examine the wooden rabbit";
-                    case >=LoreSite.MortarLeft and <=LoreSite.MortarRight:return Imprint<0?"E · Press the ivory leaf here":"E · Examine your imprint";
                     case LoreSite.Dew:return "E · Pocket a dew clover";
                     case LoreSite.Copper:return WindTurns?"E · Pick the copper-backed clover":"Watch the leaves turn in the wind";
                     case LoreSite.Reflection:return "E · Follow the reflection to the bank";
                     case LoreSite.Moon:return "E · Reach under the bank for moon clover";
-                    case LoreSite.Guests:return SupperTonight?"E · Sit with the three Folletti":GiftReady?"E · Collect the guests’ morning gift":Lens && Night && !Bowled?"E · Leave the Folletti a saucer":null;
+                    case LoreSite.Guests:return SupperTonight?"E · Sit with the three Folletti":GiftReady?"E · Collect the guests’ morning gift":CanSeeSecrets && Night && !Bowled?"E · Leave the Folletti a saucer":null;
                     case LoreSite.Piskie:return Guiding?"E · Speak to Nino":"E · Examine Nino’s tiny shoes";
                     case LoreSite.Wall:return Stones<3?$"E · Return a fallen stone  ({Stones}/3)":null;
-                    case LoreSite.Crack:return "E · Gather the wall keeper’s copper clover";
+                    case LoreSite.Crack:return "E · Gather the copper clover in the crack";
                     case LoreSite.Rest:return Night?"E · Rest until morning":"E · Rest until sunset";
                     case LoreSite.Drawing:return Finds.Drawing?"Nino’s sketch is in your field notes":"E · Buy Nino’s drawing  ·  1 CloverCoin";
                     case LoreSite.Postcard:return Finds.Postcard?"The hollow postcard is in your field notes":"E · Buy the well postcard  ·  3 CloverCoins";
-                    case LoreSite.Restorer:return Job==Commission.AwaitingVisit?"E · Meet Lorenzo, the restorer":"E · Speak with Lorenzo";
+                    case LoreSite.Restorer:
+                        if(Job==Commission.Mounted)return null;
+                        return Job==Commission.AwaitingVisit?"E · Meet Lorenzo, the restorer":"E · Ask Lorenzo about the badge";
                     case LoreSite.Press:return Job==Commission.Fresh?"E · Press the green cutting":null;
                     case LoreSite.Plate:return Job==Commission.Pressed?"E · Transfer the contour onto the white plate":null;
                     case LoreSite.Wing:return Job==Commission.Traced?"E · Mount the badge on the front wing":null;
@@ -158,11 +176,19 @@ namespace Quadrifoglio
             if(Recipient() is Gift gift){HandOver(gift);return true;}
             if(Prompt==null)return false;
             switch(Aim){
+                case LoreSite.Vintner:
+                    if(vintner.Tasting)return true;
+                    if(!VintageRequested){
+                        VintageRequested=true;vintner.Speak();
+                        tell("Adriano Vite: Bring me the ivory quadrifoglio from Pascolo del Crinale for this vintage.");
+                    }else if(game.Field.Give(Gift.Ivory)){
+                        vintner.StartTasting(game.Field.Plant(Gift.Ivory));
+                        tell("Watch Adriano add the ivory leaf to the vat.");
+                    }else{
+                        vintner.Speak();tell("Adriano Vite: Look for the ivory quadrifoglio in Pascolo del Crinale.");
+                    }
+                    return true;
                 case LoreSite.FamilyPhoto:case LoreSite.OldPostcard:case LoreSite.WoodenRabbit:OpenKeepsake(Aim);return true;
-                case >=LoreSite.MortarLeft and <=LoreSite.MortarRight:
-                    if(Imprint<0){Imprint=Aim-LoreSite.MortarLeft;StampAge=0;game.PaperRustle();tell("Pietro peels the leaf away. Four little hollows in the lime.");}
-                    else tell("Your four-leaf imprint in Pietro’s mill wall.");
-                    break;
                 case LoreSite.Dew:Pick(Variety.Dew);break;
                 case LoreSite.Copper:if(WindTurns)Pick(Variety.Copper);break;
                 case LoreSite.Moon:Pick(Variety.Moon);break;
@@ -170,28 +196,28 @@ namespace Quadrifoglio
                 case LoreSite.Guests:
                     if(SupperTonight){OpenKeepsake(Aim);return true;}
                     if(GiftReady){Finds.Collect(Variety.Dew);Finds.Discover(Discovery.SupperGuests,props.Place(Aim));game.CoinChime();tell("A dew clover and your first CloverCoin. Grandpa might recognise it.");}
-                    else if(!Bowled && Night && Lens){bowlDay=DayNumber;tell("A saucer of their own. There’s a space for a silver leaf at its rim. Come back in the morning.");}break;
+                    else if(!Bowled && Night && CanSeeSecrets){bowlDay=DayNumber;tell("Return on a later morning for the guests’ gift. The saucer also has a place for a silver leaf.");}break;
                 case LoreSite.Piskie:if(Guiding){tell(AtRoot?"Nino points beneath the root.":"Nino waits for you on the path to the treehouse.");break;}
                     Finds.Discover(Discovery.PiskieTrail,props.Place(Aim));tell("Nino sketches a violet clover on his shoe. A second, longer set of prints leads on.");break;
                 case LoreSite.Wall:
-                    Stones++;if(Stones==3){Finds.Discover(Discovery.WallKeeper,props.Place(Aim));tell("Pietro shows you a copper leaf. An ivory four-leaf would fit the empty niche.");}break;
+                    Stones++;if(Stones==3){Finds.Discover(Discovery.WallKeeper,props.Place(Aim));tell("The last stone settles. A copper clover peeks out of the crack.");}break;
                 case LoreSite.Crack:if(!crackPicked){crackPicked=true;Finds.Collect(Variety.Copper);tell("Copper clover tucked into the rare pocket.");}break;
                 case LoreSite.Rest:clock=Night?(DayNumber+1)*Day+.12f*Day:(DayNumber+.74f)*Day;tell(TimeName+" on the farm.");break;
                 case LoreSite.Drawing:Trade(false);break;
                 case LoreSite.Postcard:Trade(true);break;
                 case LoreSite.Restorer:
                     if(Job==Commission.AwaitingVisit){
-                        Job=Commission.SeekSpecimen;props.Speak("Ada said you might help. Look for the green quadrifoglio in Poggio del Mulino. Its outline would fit my car perfectly.");
+                        Job=Commission.SeekSpecimen;props.Speak("Pick the green quadrifoglio by hand in Poggio del Mulino and bring it here for the racing badge.");
                     }else props.Speak(JobText);
                     break;
-                case LoreSite.Press:if(Job==Commission.Fresh){Job=Commission.Pressed;tell("The press opens on four paper-thin leaves.");}break;
+                case LoreSite.Press:if(Job==Commission.Fresh){Job=Commission.Pressed;tell("Trace the pressed leaf onto the white plate.");}break;
                 case LoreSite.Plate:if(Job==Commission.Pressed){if(Reserved is Variety tint){Finds.UsePigment(tint);props.TintBadge(tint);Reserved=null;}
                         Job=Commission.Traced;tell("The outline is on the white plate. Fit it to the near front wing.");}break;
-                case LoreSite.Wing:if(Job==Commission.Traced){Job=Commission.Mounted;props.MountAndPhotograph(game);tell("The badge slides onto the wing. The restorer raises his camera.");}break;
+                case LoreSite.Wing:if(Job==Commission.Traced){Job=Commission.Mounted;props.MountAndPhotograph(game);}break;
                 case LoreSite.WellSeal:
                     if(!Finds.Has(Discovery.WellSeal)){Finds.Discover(Discovery.WellSeal,props.Place(Aim));props.TakeWellSeal();game.CoinChime();tell("The well seal is yours. Its impression is in your field notes.");}break;
                 default:
-                    ToldGrandpa=true;game.SayGrandpa("A four-leaf penny! Try under the mill after sunset. Look low.");break;
+                    ToldGrandpa=true;game.SayGrandpa("Look for the matchbox fair under the mill after sunset.");break;
             }
             props.Present(this,clock,0,Vector3.zero);
             if(!props.Visible(Aim))Aim=LoreSite.None;

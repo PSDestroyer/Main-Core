@@ -160,6 +160,6 @@ namespace Quadrifoglio
             session.PaperRustle();
         }
         internal static void Release(RenderTexture print){if(print){print.Release();Object.Destroy(print);}}
-        internal void Dispose(){Release(SitePhoto);Release(CarPhoto);}
+        internal void Dispose(){postalTrail?.Dispose();Release(SitePhoto);Release(CarPhoto);}
     }
 }

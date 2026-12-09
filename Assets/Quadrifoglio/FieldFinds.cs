@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Quadrifoglio
 {
     internal enum Variety { Dew, Copper, Moon }
-    internal enum Discovery { SupperGuests, PiskieTrail, WallKeeper, DewPage, CopperPage, MoonPage, WellSeal }
+    internal enum Discovery { SupperGuests, PiskieTrail, WallKeeper, DewPage, CopperPage, MoonPage, WellSeal, DancingVintage }
     internal enum Commission { SealedLetter, AwaitingVisit, SeekSpecimen, Fresh, Pressed, Traced, Mounted }
 
     internal sealed class FieldFinds
@@ -15,7 +15,7 @@ namespace Quadrifoglio
             "Below the windmill, watch for a copper underside when the sails turn.",
             "After sunset, look for a pale leaf reflected in the mill brook. Look beneath the bank it points to."};
         internal static readonly int[] Values={5,15,40};
-        internal static readonly string[] CoinNames={"The supper guests","Nino’s footprints","The mended wall","Dew page","Copper page","Moon page","The old well seal"};
+        internal static readonly string[] CoinNames={"The supper guests","Nino’s footprints","The mended wall","Dew page","Copper page","Moon page","The old well seal","The dancing vintage"};
         readonly int[] pocket=new int[3];
         readonly bool[] pressed=new bool[3];
         readonly Dictionary<Discovery,Vector3> origins=new();

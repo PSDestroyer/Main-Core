@@ -178,57 +178,154 @@ namespace Quadrifoglio.Editor
             text.text=words;text.fontSize=60;text.characterSize=.0132f;text.anchor=TextAnchor.MiddleCenter;text.color=new Color32(56,56,46,255);
         }
 
+        static void AimDisplayLamp(Transform bay)
+        {
+            // Project from the aisle so the light strikes the tool and the front of its ticket.
+            Vector3 ticket=bay.Find("Painted price ticket").localPosition;
+            var source=new Vector3(ticket.x*.4f,2.80f,ticket.z-1.44f);
+            var focus=Vector3.Lerp(new Vector3(0,1.60f,-.37f),ticket,.41f);
+            var aim=Quaternion.LookRotation(focus-source,Vector3.up);
+            var lamp=bay.Find("Warm display light").GetComponent<Light>();
+            lamp.transform.SetLocalPositionAndRotation(source,aim);
+            lamp.type=LightType.Spot;
+            lamp.spotAngle=69f;lamp.innerSpotAngle=43f;
+            lamp.range=4.15f;lamp.intensity=13f;
+
+            // Hang the reflector behind the bulb, with the open end facing the display.
+            var axis=(focus-source).normalized;
+            var tilt=Quaternion.FromToRotation(Vector3.down,axis);
+            var shade=bay.Find("Lamp shade");
+            shade.SetLocalPositionAndRotation(source-axis*.16f,tilt);
+            bay.Find("Milk glass").SetLocalPositionAndRotation(source-axis*.077f,tilt);
+            var mount=new Vector3(source.x,2.96f,-.07f);
+            var rodEnd=shade.localPosition-axis*.055f;
+            var bracket=bay.Find("Bracket");
+            bracket.SetLocalPositionAndRotation((mount+rodEnd)*.5f,Quaternion.LookRotation(mount-rodEnd));
+            bracket.localScale=new(.058f,.058f,Vector3.Distance(mount,rodEnd));
+        }
+
         internal static void ArrangeBarnShop(Farmyard farm)
         {
             var hall=farm.transform.Find("Equipment barn");
+            if(hall.Find("Implement gallery"))return;
             var floor=hall.Find("Threshing floor");
             var centre=new Vector3(floor.position.x,0,floor.position.z);
-            if(hall.Find("Hand tool counter"))return;
+            var gallery=Group(hall,"Implement gallery",hall.InverseTransformPoint(centre));
+            var pigments=farm.GetComponentsInChildren<MeshRenderer>(true).SelectMany(r=>r.sharedMaterials)
+                .Where(m=>m && m.name.StartsWith("Gouache / ")).GroupBy(m=>m.name.Substring(10))
+                .ToDictionary(g=>g.Key,g=>g.First());
+            var counter=hall.Find("Hand tool counter");
+            var old=counter?counter:hall;
+            var lettering=old.GetComponentsInChildren<TextMesh>(true).First(t=>t.text.StartsWith("RAKE "));
+            var font=lettering.font;
+            var ink=lettering.GetComponent<MeshRenderer>().sharedMaterial;
 
-            // Gather the loose parts while they still share the original counter's frame.
-            var joinery=hall.Find("Implement maker's stall");
-            var counter=Group(hall,"Hand tool counter",joinery.localPosition);
-            foreach(var t in hall.Cast<Transform>().ToArray()){
-                if(t==joinery || t.name is "Tool stall" or "Backboard" or "Display panel" or "Display peg"
-                    or "Rake" or "Scythe" or "Fodder cart" or "Cart price sign" || t.GetComponent<TextMesh>() &&
-                    (t.name.StartsWith("RAKE ") || t.name.StartsWith("SCYTHE ") || t.name.StartsWith("CART ")
-                    || t.name.StartsWith("Row ") || t.name.StartsWith("Swath ")))
-                    t.SetParent(counter,true);
+            Transform Piece(Transform parent,string name,Vector3 at,Vector3 size,string finish,PrimitiveType shape=PrimitiveType.Cube){
+                var o=GameObject.CreatePrimitive(shape);o.name=name;
+                Object.DestroyImmediate(o.GetComponent<Collider>());
+                o.transform.SetParent(parent,false);o.transform.localPosition=at;o.transform.localScale=size;
+                o.GetComponent<MeshRenderer>().sharedMaterial=pigments[finish];
+                return o.transform;
             }
-            counter.SetPositionAndRotation(centre+new Vector3(-7.65f,0,-1.45f),Quaternion.Euler(0,-90,0));
-
-            void Park(string name,float x,float z,float yaw){
-                hall.Find(name).SetPositionAndRotation(centre+new Vector3(x,0,z),Quaternion.Euler(0,yaw,0));
+            void Letter(Transform bay,string text,Vector3 at,float width,float height,Color color){
+                var label=Group(bay,text.StartsWith("$")?"Price lettering":"Name lettering",at).gameObject.AddComponent<TextMesh>();
+                label.font=font;label.fontSize=72;label.characterSize=.05f;
+                label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
+                label.text=text;label.color=color;
+                var r=label.GetComponent<MeshRenderer>();r.sharedMaterial=ink;
+                var size=r.bounds.size;
+                label.transform.localScale=Vector3.one*Mathf.Min(width/size.x,height/size.y);
             }
-            // Face the three adjacent trestles toward the customer aisle.
-            Park("Brush cutter display",7.75f,-2.85f,90);
-            Park("Fuel can for sale",7.75f,-1.39f,90);
-            Park("Can carrier for sale",7.75f,-.36f,90);
-            Park("Sickle-bar mower",5.90f,2.42f,180);
-            Park("Tractor and silage trailer",0,.97f,180);
-
-            // Short painted corners identify the two parking places even when the rigs are out.
-            var marks=Group(hall,"Painted parking corners",hall.InverseTransformPoint(centre));
-            var linen=farm.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials)
-                .First(m=>m && m.name=="Gouache / Linen");
-            float level=floor.GetComponent<Renderer>().bounds.max.y+.004f;
-            void Stripe(float x,float z,float width,float length){
-                var strip=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.DestroyImmediate(strip.GetComponent<Collider>());
-                strip.name="Limewash";strip.transform.SetParent(marks,false);
-                strip.transform.localPosition=new(x,level,z);strip.transform.localScale=new(width,.003f,length);
-                var renderer=strip.GetComponent<MeshRenderer>();renderer.sharedMaterial=linen;
-                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            void Lamp(Transform parent,Vector3 at,float power,float range){
+                Piece(parent,"Bracket",at+new Vector3(0,.22f,.31f),new(.06f,.06f,.68f),"Iron");
+                Piece(parent,"Lamp shade",at+Vector3.up*.14f,new(.31f,.10f,.31f),"Ink",PrimitiveType.Cylinder);
+                Piece(parent,"Milk glass",at+Vector3.up*.07f,new(.19f,.15f,.19f),"Linen",PrimitiveType.Sphere);
+                var l=Group(parent,"Warm display light",at).gameObject.AddComponent<Light>();
+                l.type=LightType.Point;l.lightmapBakeType=LightmapBakeType.Realtime;
+                l.color=new Color(1f,.75f,.48f);l.intensity=power;l.range=range;l.shadows=LightShadows.None;
             }
-            void Bay(float x,float front,float rear,float halfWidth){
-                foreach(int side in new[]{-1,1})foreach(int end in new[]{-1,1}){
-                    float z=end<0?front:rear;
-                    Stripe(x+side*(halfWidth-.27f),z,.54f,.054f);
-                    Stripe(x+side*halfWidth,z-end*.19f,.054f,.43f);
+            Transform Bay(float x,string title,int cents,float priceX=0,float priceZ=-.17f){
+                var bay=Group(gallery,title+" bay",new(x,0,6.39f));
+                // A continuous timber wall. The thin stiles and rails separate the six exhibits.
+                Piece(bay,"Timber lining",new(0,1.45f,0),new(2.10f,2.90f,.16f),"Timber")
+                    .gameObject.AddComponent<BoxCollider>();
+                for(int j=-2;j<=2;j++)Piece(bay,"Vertical board",new(.415f*j,1.43f,-.085f),new(.404f,2.8f,.034f),"Timber");
+                Piece(bay,"Display stile",new(-1.02f,1.45f,-.12f),new(.07f,2.91f,.075f),"Leather");
+                Piece(bay,"Lower rail",new(0,.16f,-.13f),new(2.10f,.16f,.10f),"Shutter");
+                Piece(bay,"Name board",new(0,2.43f,-.15f),new(1.86f,.36f,.08f),"Shutter");
+                Letter(bay,title,new(0,2.43f,-.197f),1.57f,.198f,new Color32(255,242,208,255));
+                for(int s=-1;s<=1;s+=2)
+                    Piece(bay,"Brass tack",new(s*.85f,2.43f,-.20f),new(.034f,.034f,.018f),"Brass",PrimitiveType.Sphere);
+                if(priceZ<-.5f)Piece(bay,"Ticket post",new(priceX,.31f,priceZ+.056f),new(.064f,.62f,.064f),"Timber");
+                else for(int s=-1;s<=1;s+=2)
+                    Piece(bay,"Ticket strap",new(priceX+s*.23f,.79f,priceZ+.021f),new(.033f,.23f,.03f),"Leather");
+                Piece(bay,"Price ticket backing",new(priceX,.58f,priceZ),new(.76f,.32f,.07f),"Brass");
+                Piece(bay,"Painted price ticket",new(priceX,.58f,priceZ-.04f),new(.72f,.28f,.025f),"Tile");
+                Letter(bay,HarvestLedger.Money(cents),new(priceX,.58f,priceZ-.058f),.62f,.18f,Color.white);
+                Lamp(bay,new(0,2.82f,-.78f),3.2f,3.2f);
+                AimDisplayLamp(bay);
+                return bay;
+            }
+            void Place(Transform item,Transform bay,Vector3 at,Vector3 rotation){
+                item.SetParent(bay,false);item.localPosition=at;item.localRotation=Quaternion.Euler(rotation);
+            }
+            void Hooks(Transform bay,float y){
+                foreach(float x in new[]{-.40f,.40f}){
+                    Piece(bay,"Peg",new(x,y,-.255f),new(.052f,.065f,.32f),"Iron");
+                    Piece(bay,"Hook end",new(x,y+.045f,-.393f),new(.052f,.12f,.043f),"Iron");
                 }
             }
-            Bay(0,-1.62f,6.16f,2.66f);
-            Bay(5.90f,.79f,3.85f,1.54f);
+            var rake=Bay(-7.35f,"Rake",HarvestLedger.ToolPrice(FieldTool.Rake));
+            var scythe=Bay(-5.25f,"Scythe",HarvestLedger.ToolPrice(FieldTool.Scythe));
+            Place(old.Find("Rake"),rake,new(-.66f,1.41f,-.32f),new(0,0,-80));
+            Place(old.Find("Scythe"),scythe,new(-.66f,1.26f,-.32f),new(0,0,-90));
+            Hooks(rake,1.44f);Hooks(scythe,1.22f);
+            var cart=Bay(-3.15f,"Fodder cart",HarvestLedger.CartPrice,-.81f,-1.15f);
+            Place(farm.Cart.transform,cart,new(.05f,.03f,-.89f),Vector3.zero);
+            var brushBay=Bay(-1.05f,"Brush cutter",HarvestLedger.ToolPrice(FieldTool.Brush));
+            var brush=hall.Find("Brush cutter display");
+            Place(brush,brushBay,new(-.10f,1.39f,-.44f),Vector3.zero);
+            brush.Find("Brush cutter").SetLocalPositionAndRotation(Vector3.zero,Quaternion.Euler(0,90,5));
+            Drop(brush.Find("Brush cutter"),"Display cradle");
+            Drop(brush,"Tool stand");Drop(brush,"BRUSH CUTTER");Hooks(brushBay,1.51f);
+
+            void Accessory(string objectName,string title,int price,float x){
+                var item=hall.Find(objectName);
+                var bay=Bay(x,title,price);
+                Place(item,bay,new(0,.37f,-.38f),Vector3.zero);
+                Drop(item,"Workshop trestle");
+                var shelf=item.Find("Shelf");shelf.localScale=new(.95f,.067f,.52f);
+                foreach(float side in new[]{-.32f,.32f})
+                    Piece(bay,"Shelf corbel",new(side,1.00f,-.25f),new(.073f,.20f,.28f),"Iron");
+            }
+            Accessory("Fuel can for sale","Petrol can",HarvestLedger.CanPrice,1.05f);
+            Accessory("Can carrier for sale","Can rack",HarvestLedger.RackPrice,3.15f);
+
+            // Retire only the superseded counter joinery, after transferring the live stock.
+            if(counter)Object.DestroyImmediate(counter.gameObject);
+            else foreach(var node in hall.Cast<Transform>().ToArray()){
+                if(node.name is "Implement maker's stall" or "Tool stall" or "Backboard" or "Display panel" or "Display peg"
+                    or "Cart price sign" || node.TryGetComponent<TextMesh>(out var t) &&
+                    (t.text.StartsWith("RAKE ") || t.text.StartsWith("SCYTHE ") || t.text.StartsWith("CART ")
+                     || t.text.StartsWith("Row ") || t.text.StartsWith("Swath ")))Object.DestroyImmediate(node.gameObject);
+            }
+            Drop(hall,"Painted parking corners");
+            void Park(string name,Vector3 at,float yaw,float halfWidth,float front,float rear){
+                var rig=hall.Find(name);
+                var bay=Group(gallery,name+" bay",at);bay.localRotation=Quaternion.Euler(0,yaw,0);
+                rig.SetPositionAndRotation(bay.position,bay.rotation);
+                foreach(int s in new[]{-1,1})foreach(int end in new[]{-1,1}){
+                    float z=end>0?front:rear;
+                    Piece(bay,"Painted bay corner",new(s*(halfWidth-.22f),.013f,z),new(.50f,.006f,.052f),"Linen");
+                    Piece(bay,"Painted bay corner",new(s*halfWidth,.013f,z-end*.18f),new(.052f,.006f,.41f),"Linen");
+                }
+                // Suspend the fixture above the bonnet; it stays in the barn when the machine leaves.
+                var fitting=Group(bay,"Pendant",new(0,3.09f,.51f));
+                Piece(fitting,"Suspension",new(0,.54f,.31f),new(.032f,.70f,.032f),"Iron");
+                Lamp(fitting,Vector3.zero,12,5.9f);
+            }
+            Park("Tractor and silage trailer",new(3.45f,0,.25f),205,2.66f,2.33f,-5.04f);
+            Park("Sickle-bar mower",new(7.03f,0,-.78f),226,1.49f,1.50f,-1.30f);
         }
 
         void BarnCounters()

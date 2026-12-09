@@ -6,7 +6,10 @@ namespace Quadrifoglio
 {
     public sealed partial class FieldJournal
     {
-        readonly List<(string title,string giver,string step)> missions=new();
+        enum MissionHint { None, Homecoming, CounterClover, FeedingDish, Gelseto }
+        readonly List<(string title,string giver,string step,MissionHint hint,Gift? leaf,bool harvest)> missions=new();
+        readonly Dictionary<MissionHint,int> revealedHints=new();
+        MissionHint openHint;
         int missionPage;
 
         void RefreshMissions()
@@ -15,75 +18,178 @@ namespace Quadrifoglio
             var story=game.Story;
             var post=game.Post;
             var lore=game.Lore;
+            void Add(string title,string giver,string step,MissionHint hint=MissionHint.None,Gift? leaf=null,bool harvest=false)
+                => missions.Add((title,giver,step,hint,leaf,harvest));
+
             void Leaf(Gift gift,string title,string giver,string search,string deliver){
                 if(!game.Field.Delivered(gift))
-                    missions.Add((title,giver,game.Field.Carrying(gift)?deliver:search));
+                    Add(title,giver,game.Field.Carrying(gift)?deliver:search,leaf:gift);
             }
 
             if(!story.MetGrandpa)
-                missions.Add(("Homecoming","Matteo","Go down to the rabbit pen and speak to Nonno Enzo."));
+                Add("Homecoming","Matteo","Find Nonno Enzo.", MissionHint.Homecoming);
             if(!story.Done)
-                missions.Add(("A promise to Lucia","Matteo · personal",story.HasKeepsake?"Finish Lucia’s card in the treehouse.":"Find a golden four-leaf clover for Lucia’s housewarming card."));
+                Add("A promise to Lucia","Matteo · personal",story.HasKeepsake?"Finish Lucia’s card in the treehouse.":"Find a golden four-leaf clover for Lucia’s housewarming card.",leaf:Gift.Gold);
             if(story.MetGrandpa){
-                if(!story.FirstDelivery)missions.Add(("The rabbits’ supper","Nonno Enzo",story.Objective));
+                if(!story.FirstDelivery)
+                    Add("The rabbits’ supper","Nonno Enzo",game.Ledger.Stems > 0
+                            ? "Feed the rabbit beside Enzo’s counter." : "Pick a clover for the rabbit.",
+                        game.Ledger.Stems > 0 ? MissionHint.FeedingDish : MissionHint.CounterClover);
                 Leaf(Gift.Red,"Summer at the hutches","Nonno Enzo","Look for a red quadrifoglio in Prato dei Conigli.","Bring the red leaf to Enzo at his counter.");
             }
             if(story.FirstDelivery && !post.Discovered)
-                missions.Add(("Tracks at Gelseto","Nonno Enzo","Raise Enzo’s clover with V near the fallen mailbag. See where the bootprints lead."));
-            if(post.Accepted)missions.Add((post.Title,"Ada Bellini",post.Task));
+                Add("Tracks at Gelseto","Nonno Enzo","Follow Ada’s bootprints to the old post desk.", MissionHint.Gelseto);
+            if(game.GrandpaHasHarvestTopic)
+                Add("The valley harvest","Nonno Enzo",game.HarvestGoalStatus,harvest:true);
+            if(post.Accepted)Add(post.Title,"Ada Bellini",post.Task);
             if(post.JobsDone>=2 || post.JobsDone==1 && post.Accepted)
                 Leaf(Gift.Blue,"A card from Lucia","Ada Bellini","Look for a blue quadrifoglio for Ada’s book.","Return the blue leaf to Ada.");
             if(game.Field.Delivered(Gift.Red) && !lore.PhotoRead)
-                missions.Add(("Summer at the hutches","Nonno Enzo","Turn over the photograph on Enzo’s counter and read Lucia’s note."));
+                Add("Summer at the hutches","Nonno Enzo","Turn over the photograph on Enzo’s counter and read Lucia’s note.");
             if(game.Field.Delivered(Gift.Blue) && !lore.CardFiled)
-                missions.Add(("A card from Lucia","Ada Bellini","Read the postcard on Ada’s desk and file it in your journal."));
+                Add("A card from Lucia","Ada Bellini","Read the postcard on Ada’s desk and file it in your journal.");
             if(game.Field.Delivered(Gift.Violet) && !lore.ToyKept)
-                missions.Add(("The crooked rabbit","Nino",lore.AtRoot?"Look beneath the mulberry root. Turn the rabbit over.":"Follow Nino’s lantern to the mulberry below your childhood treehouse."));
-            if(game.Field.Delivered(Gift.Ivory) && lore.Imprint<0)
-                missions.Add(("A mark in the mortar","Pietro","Choose one of the three damp patches on the mill wall and press the leaf there."));
+                Add("The crooked rabbit","Nino",lore.AtRoot?"Look beneath the mulberry root. Turn the rabbit over.":"Follow Nino’s lantern to the mulberry below your childhood treehouse.");
             if(game.Field.Delivered(Gift.Silver) && !lore.SupperSeen)
-                missions.Add(("A place at supper","The Folletti",lore.SupperTonight?"Sit beside the little saucer to see who comes to eat.":"Return to the little saucer at the rabbit farm after the next sunset."));
+                Add("A place at supper","The Folletti",lore.SupperTonight?"Sit beside the little saucer to see who comes to eat.":"Return to the little saucer at the rabbit farm after the next sunset.");
             if(post.JobsDone==3 && !post.CacheFound)
-                missions.Add(("The packers’ change","Ada Bellini","Check beneath the old orchard packing bench."));
+                Add("The packers’ change","Ada Bellini","Check beneath the old orchard packing bench.");
             if(lore.Job>=Commission.AwaitingVisit && lore.Job<Commission.Mounted)
-                missions.Add(("The racing badge",lore.Job==Commission.AwaitingVisit?"Ada Bellini":"Lorenzo",lore.JobText));
+                Add("The racing badge",lore.Job==Commission.AwaitingVisit?"Ada Bellini":"Lorenzo",lore.JobText,leaf:Gift.Green);
             if(lore.Finds.Has(Discovery.PiskieTrail))
-                Leaf(Gift.Violet,"The crooked rabbit","Nino","Find the violet quadrifoglio from Nino’s sketch.","Raise the clover and bring Nino the violet leaf.");
+                Leaf(Gift.Violet,"The crooked rabbit","Nino","Find the violet quadrifoglio from Nino’s sketch.","Bring the violet leaf to Nino at Gelseto.");
             if(lore.Stones>0 && lore.Stones<3)
-                missions.Add(("Mend the mill wall","Pietro",$"Return the fallen stones to the wall ({lore.Stones}/3)."));
-            if(lore.Finds.Has(Discovery.WallKeeper))
-                Leaf(Gift.Ivory,"A mark in the mortar","Pietro","Find an ivory quadrifoglio for the wall.","Show Pietro the ivory leaf through Enzo’s clover.");
+                Add("Mend the mill wall","Matteo · personal",$"Return the fallen stones to the wall ({lore.Stones}/3).");
+            if(lore.VintageRequested && !lore.VintageBottled)
+                Add("Four leaves for the vintage","Adriano Vite",game.Field.Delivered(Gift.Ivory)
+                    ? "Watch Adriano add the ivory leaf to his wine."
+                    : game.Field.Carrying(Gift.Ivory) ? "Bring the ivory leaf to Adriano’s vat at Vigna del Mulino."
+                    : "Find the ivory quadrifoglio in Pascolo del Crinale.",leaf:Gift.Ivory);
             if(lore.Bowled){
                 Leaf(Gift.Silver,"A place at supper","The Folletti","Find a silver leaf for the little saucer.","Bring the silver leaf to the supper saucer.");
-                if(!lore.ToldGrandpa)missions.Add(("The guests’ gift","The Folletti",lore.GuestsText));
+                if(!lore.ToldGrandpa)Add("The guests’ gift","The Folletti",lore.GuestsText);
             }
             if(lore.Finds.Postcard && !lore.Finds.Has(Discovery.WellSeal))
-                missions.Add(("The old well","Matchbox fair","Follow the wooded path on the postcard and examine the old well."));
+                Add("The old well","Matchbox fair","Follow the wooded path on the postcard and examine the old well.");
         }
 
-        void MissionBook(float x,float y)
+        (string title,string giver) selectedMission;
+
+        void MissionBook(Rect body)
         {
+            var list = BookSplit(body,494,out var panel);
             RefreshMissions();
-            const int perPage=4;
-            int pages=Mathf.Max(1,(missions.Count+perPage-1)/perPage);
-            missionPage=Mathf.Clamp(missionPage,0,pages-1);
-            Text(x,y,220,20,"Mission",15,faint,true);
-            Text(x+223,y,153,20,"Given by",15,faint,true);
-            Text(x+388,y,425,20,"Next step",15,faint,true);
-            for(int i=0;i<perPage && missionPage*perPage+i<missions.Count;i++){
-                var item=missions[missionPage*perPage+i];
-                float top=y+26+i*42;
-                Fill(x,top-3,822,1,new Color(.33f,.31f,.22f,.28f));
-                Text(x,top,220,32,item.title,15,ink,true);
-                Text(x+223,top,159,32,item.giver,14,faint);
-                BookText(x+388,top+1,434,39,item.step,15);
+            if (missions.Count==0)
+            {
+                BookHeading(list,"No active missions");
+                return;
             }
-            if(missions.Count==0)BookText(x,y+40,600,40,"Your journal is up to date. Enjoy the farm.");
-            if(pages>1){
-                if(Button(x+575,y+194,82,25,"Previous",missionPage>0))missionPage--;
-                Text(x+662,y+194,68,25,$"{missionPage+1} / {pages}",14,faint,true,TextAnchor.MiddleCenter);
-                if(Button(x+738,y+194,84,25,"Next",missionPage<pages-1))missionPage++;
+
+            const int perPage = 4;
+            int pages = (missions.Count+perPage-1)/perPage;
+            missionPage = Mathf.Clamp(missionPage,0,pages-1);
+            BookHeading(list,"Active missions",$"{missions.Count} active");
+            if (pages>1)
+            {
+                int page = missionPage;
+                if (LinenButton(BookRect(list,0,242,106,29),"Previous",page>0,quiet:true)) missionPage--;
+                LinenText(BookRect(list,112,242,64,29),$"{missionPage+1} / {pages}",14,oliveInk,
+                    alignment:TextAnchor.MiddleCenter);
+                if (LinenButton(BookRect(list,182,242,98,29),"Next",page<pages-1,quiet:true)) missionPage++;
             }
+
+            int first = missionPage*perPage;
+            int end = Mathf.Min(first+perPage,missions.Count);
+            int selection = missions.FindIndex(first,end-first,entry=>(entry.title,entry.giver)==selectedMission);
+            if (selection<0)
+            {
+                selection = first;
+                selectedMission = (missions[first].title,missions[first].giver);
+                openHint = MissionHint.None;
+            }
+
+            for (int i=first;i<end;i++)
+            {
+                var entry = missions[i];
+                var row = BookRect(list,0,30+(i-first)*52,list.width,46);
+                string subtitle = entry.harvest ? entry.step : entry.giver;
+                JournalIcon? status = entry.harvest && game.HarvestGoalReached ? JournalIcon.Check
+                    : i==selection ? JournalIcon.Arrow : null;
+                if (BookRow(row,entry.title,subtitle,MissionIcon(entry.title,entry.hint),i==selection,status,entry.leaf))
+                {
+                    if (i!=selection) openHint = MissionHint.None;
+                    selection = i;
+                    selectedMission = (entry.title,entry.giver);
+                }
+                if (entry.harvest)
+                    OliveProgress(BookRect(row,row.width-150,28,107,4),(float)game.HarvestGoalCount/FieldSession.HarvestGoal);
+            }
+
+            var mission = missions[selection];
+            var icon = MissionIcon(mission.title,mission.hint);
+            Color? tint = mission.leaf is Gift gift ? leafColors[(int)gift] : null;
+            bool hintOpen = mission.hint!=MissionHint.None && openHint==mission.hint;
+            var detail = BookDetail(panel,mission.title,icon,tint,mission.leaf.HasValue,compact:hintOpen);
+            BookStatus(detail,0,JournalIcon.Player,mission.giver);
+            BookCopy(detail,32,57,mission.step,16);
+            if (mission.harvest)
+            {
+                OliveProgress(BookRect(detail,0,81,detail.width,6),(float)game.HarvestGoalCount/FieldSession.HarvestGoal);
+                BookStatus(detail,101,JournalIcon.Pin,game.MapHarvestStatus);
+                if (game.HarvestGoalReached) BookStatus(detail,129,JournalIcon.Check,"Complete");
+            }
+
+            if (mission.hint==MissionHint.None) return;
+            if (openHint!=mission.hint)
+            {
+                if (LinenButton(BookRect(detail,0,detail.height-31,143,31),
+                    revealedHints.ContainsKey(mission.hint)?"Read hints":"Show a hint",true,quiet:true))
+                {
+                    openHint = mission.hint;
+                    revealedHints.TryAdd(openHint,1);
+                }
+            }
+            else DrawSelectedMissionHint(detail);
+        }
+
+        static JournalIcon MissionIcon(string title,MissionHint hint) => hint switch
+        {
+            MissionHint.Homecoming=>JournalIcon.Tree, MissionHint.Gelseto=>JournalIcon.Footprints,
+            MissionHint.CounterClover or MissionHint.FeedingDish=>JournalIcon.Rabbit,
+            _=>title switch
+            {
+                "The valley harvest"=>JournalIcon.ThreeLeaf, "Summer at the hutches"=>JournalIcon.Photo,
+                "A card from Lucia"=>JournalIcon.Mail, "The crooked rabbit"=>JournalIcon.Rabbit,
+                "A place at supper" or "The guests’ gift"=>JournalIcon.Cup,
+                "The packers’ change"=>JournalIcon.Coin, "Mend the mill wall"=>JournalIcon.Windmill,
+                "The old well"=>JournalIcon.Well, _=>JournalIcon.Missions
+            }
+        };
+
+        void DrawSelectedMissionHint(Rect detail)
+        {
+            var (landmark,action)=openHint switch
+            {
+                MissionHint.Homecoming => ("From the treehouse, follow the path down to the rabbit pen.",
+                    "Look for Nonno Enzo behind the counter beside the hutches. Walk up to him and press {Interact}."),
+                MissionHint.CounterClover => ("Enzo left a clover where he can watch you try it.",
+                    "Aim at the sample on Enzo’s counter and press {Harvest} to pick it by hand. Press {Hand} to switch to your hand if needed."),
+                MissionHint.FeedingDish => ("Look for the low bowl to the right of Enzo’s counter.",
+                    "Walk up to the dish, look at it and press {Interact} to empty your basket."),
+                MissionHint.Gelseto => ("Ada works at the old post desk.",
+                    "On foot, raise Enzo’s clover with {Sight} anywhere on the farm. Follow the bootprints and greet Ada with {Interact}."),
+                _ => ("","")
+            };
+            Fill(detail.x,detail.y+74,detail.width,1,rule);
+            BookStatus(detail,81,JournalIcon.Pin,"Landmark");
+            BookCopy(detail,106,42,landmark);
+            if (revealedHints[openHint]==2)
+            {
+                BookStatus(detail,149,JournalIcon.Notes,"What to do");
+                BookCopy(detail,173,49,action,14);
+            }
+            else if (LinenButton(BookRect(detail,0,detail.height-31,147,31),"More specific",true))
+                revealedHints[openHint] = 2;
         }
     }
 }

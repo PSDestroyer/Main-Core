@@ -31,7 +31,7 @@ namespace Quadrifoglio.Editor
                 string owner=part.parent.name;
                 if(owner=="Italian coachwork" && part.parent.parent.name=="Brookside racing special" &&
                     part.name=="Gouache · Ink"){Surface(f);continue;} // Four separate tyres in this static batch.
-                if(part.name=="Wheel" && owner is ("Sickle-bar mower" or "Tractor and silage trailer" or "Steering knuckle" or "Trailer hitch")){
+                if(part.name=="Wheel" && owner is ("Sickle-bar mower" or "Tractor and silage trailer" or "Steering knuckle")){
                     if(!HasSolid(part))part.gameObject.AddComponent<MeshCollider>().sharedMesh=Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
                     continue;
                 }

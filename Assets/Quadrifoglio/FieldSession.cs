@@ -8,9 +8,10 @@ namespace Quadrifoglio
 {
     public sealed partial class FieldSession : MonoBehaviour
     {
-        public enum View { Field, Journal, Pause, Found, Film, Discovery, Settings, Keepsake }
+        public enum View { Field, Journal, Pause, Found, Film, Discovery, Settings, Keepsake, Conversation }
         public View ScreenMode { get; private set; }
         public HarvestLedger Ledger { get; } = new();
+        internal FarmAchievements Achievements { get; } = new();
         public string Prompt { get; private set; }
         public float FarmerDistance => Vector2.Distance(new(player.position.x, player.position.z),new(yard.Counter.x,yard.Counter.z));
         internal bool AtGrandpa {get;private set;}
@@ -60,11 +61,13 @@ namespace Quadrifoglio
         bool[] visitedMeadows;
         int activeMeadow=-1;
         float revealTime;
-        internal bool InMeadow=>activeMeadow>=0;
-        internal string MeadowName=>activeMeadow==0?"Prato dei Conigli":Field.Meadows.Parcels[activeMeadow-1].Name;
-        internal int MeadowCut=>activeMeadow==0?Field.StarterCut:Field.Meadows.Parcels[activeMeadow-1].Harvested;
-        internal int MeadowSize=>activeMeadow==0?CloverField.StarterCount:Field.Meadows.Parcels[activeMeadow-1].Count;
-        internal FarmPlate MeadowEmblem=>activeMeadow==0?FarmPlate.Rabbits:Field.Meadows.Parcels[activeMeadow-1].Plate;
+        internal int ActivePlotNumber=>activeMeadow+1;
+        internal (string Name,int Cut,int Total) PlotProgress(int number)
+        {
+            if(number==1)return ("Prato dei Conigli",Field.StarterCut,CloverField.StarterCount);
+            var parcel=Field.Meadows.Parcels[number-2];
+            return (parcel.Name,parcel.Harvested,parcel.Count);
+        }
         internal float RevealTime=>revealTime;
         internal float HandRecovery=>Ledger.Equipped==FieldTool.Hand && showStroke?Mathf.Clamp01((Time.time-lastHandPick)/(Ledger.Size(Upgrade.QuickPicking)*.01f)):1;
         float lastHandPick=float.NegativeInfinity;
@@ -79,6 +82,12 @@ namespace Quadrifoglio
         int SaleCount => Ledger.Stems + (CartAtSale ? Ledger.CartLoad : 0);
         const float PurchaseReach = 3f;
         const float Gravity = 18f, JumpHeight = .68f;
+        internal static readonly Vector3 StandingEye = Vector3.up * 1.48f;
+        internal FarmSettings Settings { get; private set; }
+        internal FarmControls Controls => Settings.Controls;
+        float WalkingFov => Settings?.Values.fieldOfView ?? 67;
+        float breathPhase, stridePhase, strideWeight, motionWeight;
+        Vector3 HarvestOrigin => Power.Mounted ? eyes.transform.position : player.TransformPoint(StandingEye);
         float pumpGlance,trailerGlance,driverLookYaw;
         float pitch = 6, verticalSpeed, noticeUntil;
         string notice;
@@ -88,6 +97,12 @@ namespace Quadrifoglio
         void Start()
         {
             if(!HasSceneLayout){Debug.LogError("The farm layout is missing from this scene.",this);enabled=false;return;}
+            Settings=new FarmSettings();
+            Settings.ApplyAudio();
+            Settings.ApplyFrameRate();
+            Settings.ApplyWindow();
+            eyes.fieldOfView=WalkingFov;
+            Story.AutoAdvance=Settings.Values.autoAdvance;
             visitedMeadows=new bool[Field.Meadows.Parcels.Length+1];
             Field.BeginSeason();
             yard.Paintbox.BeginSession(eyes);
@@ -120,7 +135,7 @@ namespace Quadrifoglio
             player.position = Story.Spawn;
             motor = player.gameObject.AddComponent<CharacterController>();
             motor.height = 1.65f; motor.center = Vector3.up*.825f; motor.radius = .25f; motor.stepOffset = .18f;
-            eyes.transform.SetParent(player,false); eyes.transform.localPosition = Vector3.up*1.48f;
+            eyes.transform.SetParent(player,false); eyes.transform.localPosition = StandingEye;
             eyes.transform.localRotation = Quaternion.Euler(pitch,0,0);
             yard.Tools.AttachToCamera(eyes.transform,yard.Paintbox.Get(Pigment.Ochre),yard.Paintbox.Get(Pigment.Serge));
             Feedback = gameObject.AddComponent<HarvestFeedback>();
@@ -143,7 +158,8 @@ namespace Quadrifoglio
             if (view == View.Pause && ScreenMode!=View.Settings) resumeView = ScreenMode;
             ScreenMode = view;
             if(view!=View.Film)yard?.GrandpaMouth?.Rest();
-            if(view!=View.Field){Power?.Suspend();Lore?.PutAway();}
+            if(view!=View.Field){Power?.Suspend();Lore?.PutAway();Settings?.StopVibration();}
+            else if (eyes && Power!=null) eyes.fieldOfView=Power.CabVehicle?PoweredHarvest.DriverFov:WalkingFov;
             rhythm.Reset();
             bool locked = view is View.Field or View.Film or View.Discovery or View.Keepsake;
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
@@ -163,14 +179,31 @@ namespace Quadrifoglio
         {
             var keys = Keyboard.current;
             var mouse = Mouse.current;
-            if (keys == null || mouse == null || ScreenMode == View.Found) return;
-            if(ScreenMode==View.Keepsake){
-                Lore.ReadKeepsake(Time.unscaledDeltaTime,keys.fKey.wasPressedThisFrame,keys.eKey.wasPressedThisFrame,keys.escapeKey.wasPressedThisFrame);
+            if (!sessionStarted || ScreenMode == View.Found) return;
+            bool back=keys?.escapeKey.wasPressedThisFrame==true;
+            if (ScreenMode == View.Conversation)
+            {
+                if (back) CloseGrandpaConversation();
+                else if (GrandpaAnswered)
+                {
+                    if (Controls.Pressed(FarmAction.Jump,allowPrimaryClick:false)) GrandpaTopics();
+                }
+                else if (Controls.Pressed(FarmAction.Hand,allowPrimaryClick:false)) AskGrandpaAboutRoute();
+                else if (Controls.Pressed(FarmAction.Rake,allowPrimaryClick:false)) AskGrandpaAboutRedClover();
+                else if (Controls.Pressed(FarmAction.Brush,allowPrimaryClick:false)) AskGrandpaAboutHarvest();
+                else if (Controls.Pressed(FarmAction.Scythe,allowPrimaryClick:false)) CloseGrandpaConversation();
                 return;
             }
-            if (keys.escapeKey.wasPressedThisFrame)
+            if(ScreenMode==View.Keepsake){
+                Lore.ReadKeepsake(Time.unscaledDeltaTime,Controls.Pressed(FarmAction.Cart),Controls.Pressed(FarmAction.Interact),back);
+                return;
+            }
+            if (back)
             {
-                if (ScreenMode == View.Settings) SetView(View.Pause);
+                if (ScreenMode == View.Settings)
+                {
+                    if (!GetComponent<FieldJournal>().CancelBinding()) SetView(View.Pause);
+                }
                 else if (ScreenMode == View.Pause) Resume();
                 else if (ScreenMode == View.Journal) SetView(View.Field);
                 else SetView(View.Pause);
@@ -178,8 +211,8 @@ namespace Quadrifoglio
             }
             if (ScreenMode == View.Film)
             {
-                if(keys.tKey.wasPressedThisFrame)Story.AutoAdvance=!Story.AutoAdvance;
-                Story.Tick(Time.unscaledDeltaTime,keys.spaceKey.wasPressedThisFrame,keys.enterKey.wasPressedThisFrame,mouse.leftButton.wasPressedThisFrame);
+                if(Controls.Pressed(FarmAction.AutoAdvance)) SetAutoAdvance(!Story.AutoAdvance);
+                Story.Tick(Time.unscaledDeltaTime,Controls.Pressed(FarmAction.Jump),Controls.Pressed(FarmAction.Confirm),Controls.Pressed(FarmAction.Harvest));
                 return;
             }
             if (ScreenMode == View.Discovery)
@@ -191,12 +224,13 @@ namespace Quadrifoglio
                 }
                 return;
             }
-            if (keys.tabKey.wasPressedThisFrame && ScreenMode is View.Field or View.Journal)
+            if (ScreenMode is (View.Field or View.Journal) &&
+                Controls.Pressed(FarmAction.Journal,allowPrimaryClick:ScreenMode==View.Field))
             {
                 SetView(ScreenMode == View.Journal ? View.Field : View.Journal); return;
             }
 #if UNITY_EDITOR
-            if ((ScreenMode is View.Field or View.Journal) && keys.mKey.wasPressedThisFrame)
+            if ((ScreenMode is View.Field or View.Journal) && keys?.mKey.wasPressedThisFrame==true && !Controls.Uses(Key.M))
             {
                 const int testCredit = 10000;
                 Ledger.Credit(testCredit);
@@ -206,35 +240,41 @@ namespace Quadrifoglio
             if (ScreenMode != View.Field) return;
             var previousTool = Ledger.Equipped;
             if(stepDuration>0){
-                if(stepFlower && stepDuration-stepElapsed<=.18f && mouse.leftButton.wasPressedThisFrame)pickOnLanding=true;
+                if(stepFlower && stepDuration-stepElapsed<=.18f && Controls.Pressed(FarmAction.Harvest))pickOnLanding=true;
                 AdvanceStep(Time.deltaTime);
                 return;
             }
-            if(keys.gKey.wasPressedThisFrame && Power.Mounted){
+            if(Controls.Pressed(FarmAction.Dismount) && Power.Mounted){
                 BeginStepToHand();
                 return;
             }
-            if(!Power.Mounted && !Lore.Lens && previousTool!=FieldTool.Hand && keys.digit1Key.wasPressedThisFrame &&
+            if(!Power.Mounted && !Lore.Lens && previousTool!=FieldTool.Hand && Controls.Pressed(FarmAction.Hand) &&
                 (Power.LuckyBrake || Field.IsQuest(target))){
                 BeginStepToHand();
                 return;
             }
-            if(keys.vKey.wasPressedThisFrame)Lore.ToggleLens();
-            if(keys.cKey.wasPressedThisFrame)Lore.Spin(Lore.Finds.Album.Count-1);
+            if(Controls.Pressed(FarmAction.Sight))Lore.ToggleLens();
+            if(Controls.Pressed(FarmAction.SpinCoin))Lore.Spin(Lore.Finds.Album.Count-1);
             if(!Lore.Lens && !Power.Mounted){
-                if(keys.digit1Key.wasPressedThisFrame)Ledger.Equip(FieldTool.Hand);
-                else if(keys.digit2Key.wasPressedThisFrame)Ledger.Equip(FieldTool.Rake);
-                else if(keys.digit3Key.wasPressedThisFrame)Ledger.Equip(FieldTool.Scythe);
-                else if(keys.digit4Key.wasPressedThisFrame)Ledger.Equip(FieldTool.Brush);
+                if(Controls.Pressed(FarmAction.Hand))Ledger.Equip(FieldTool.Hand);
+                else if(Controls.Pressed(FarmAction.Rake))Ledger.Equip(FieldTool.Rake);
+                else if(Controls.Pressed(FarmAction.Scythe))Ledger.Equip(FieldTool.Scythe);
+                else if(Controls.Pressed(FarmAction.Brush))Ledger.Equip(FieldTool.Brush);
             }
             if(previousTool!=Ledger.Equipped){Power.EquipChanged();rhythm.Reset();}
-            if(keys.qKey.wasPressedThisFrame)Power.Ignition();
-            var look = mouse.delta.ReadValue() * .105f;
-            bool readingPump=Power.Mounted && Farmyard.InPumpLane(player.position) && keys.eKey.isPressed &&
-                !keys.wKey.isPressed && !keys.sKey.isPressed;
-            bool tractor=Ledger.Equipped==FieldTool.Tractor;
-            bool lookBack=tractor && mouse.rightButton.isPressed && !readingPump;
-            float steer=(keys.dKey.isPressed?1:0)-(keys.aKey.isPressed?1:0);
+            if (Controls.Pressed(FarmAction.Ignition) && Power.Powered)
+            {
+                bool running=Power.Running;
+                Power.Ignition();
+                if (running!=Power.Running) Settings.Pulse(.28f,.14f,.12f);
+            }
+            var look = (mouse?.delta.ReadValue() ?? Vector2.zero) * (.105f*Settings.Values.sensitivity);
+            if (Settings.Values.invertY) look.y=-look.y;
+            bool readingPump=Power.Mounted && Farmyard.InPumpLane(player.position) && Controls.Held(FarmAction.Interact) &&
+                !Controls.Held(FarmAction.Forward) && !Controls.Held(FarmAction.Backward);
+            bool tractor=Power.CabVehicle;
+            bool lookBack=Ledger.Equipped==FieldTool.Tractor && Controls.Held(FarmAction.LookBack) && !readingPump;
+            float steer=(Controls.Held(FarmAction.Right)?1:0)-(Controls.Held(FarmAction.Left)?1:0);
             if(readingPump)look=Vector2.zero;
             if(tractor){
                 if(!lookBack)driverLookYaw=Mathf.Clamp(driverLookYaw+look.x,-135,135);
@@ -260,46 +300,49 @@ namespace Quadrifoglio
             if(tractor)Power.PoseDriverEyes(pitch*(1-trailerGlance),headYaw);
             float previousGlance=pumpGlance;
             pumpGlance=Power.Mounted?Mathf.MoveTowards(pumpGlance,readingPump?1:0,Time.deltaTime*3.6f):0;
-            if(pumpGlance>0 || previousGlance>0)eyes.fieldOfView=Mathf.Lerp(tractor?PoweredHarvest.DriverFov:67,39,Mathf.SmoothStep(0,1,pumpGlance));
+            if(pumpGlance>0 || previousGlance>0)eyes.fieldOfView=Mathf.Lerp(tractor?PoweredHarvest.DriverFov:WalkingFov,39,Mathf.SmoothStep(0,1,pumpGlance));
+            else eyes.fieldOfView=tractor?PoweredHarvest.DriverFov:WalkingFov;
             if(pumpGlance>0){
                 var toward=Farmyard.PumpIsland+Vector3.up*1.57f-eyes.transform.position;
                 eyes.transform.rotation=Quaternion.Slerp(eyes.transform.rotation,Quaternion.LookRotation(toward),Mathf.SmoothStep(0,1,pumpGlance));
             }
-            var movement = new Vector2(steer,(keys.wKey.isPressed?1:0)-(keys.sKey.isPressed?1:0));
+            var movement = new Vector2(steer,(Controls.Held(FarmAction.Forward)?1:0)-(Controls.Held(FarmAction.Backward)?1:0));
             if(Power.Mounted)movement.x=0;
             var direction = Vector2.ClampMagnitude(movement,1);
+            bool cutHeld=!PushingCart && Controls.Held(tractor?FarmAction.Jump:FarmAction.Harvest);
             float haul=1+Ledger.Level(Upgrade.Hauling)*.16f;
             yard.Cart.HaulFactor=haul;yard.Cart.Capacity=Ledger.CartCapacity;
-            var speed=Power.Mounted ? Power.DriveSpeed : PushingCart ? 2.9f*haul :
-                (keys.leftShiftKey.isPressed?5.6f:3.6f)*Ledger.Size(Upgrade.Stride)/100f;
+            var speed=Power.Mounted ? Power.DriveSpeed(cutHeld) : PushingCart ? 2.9f*haul :
+                (Controls.Held(FarmAction.Sprint)?5.6f:3.6f)*Ledger.Size(Upgrade.Stride)/100f*Power.WalkingSpeedScale(cutHeld);
             float dt=Time.deltaTime;
             bool grounded=motor.isGrounded;
-            bool jump=grounded && !Power.Mounted && !PushingCart && keys.spaceKey.wasPressedThisFrame;
+            bool jump=grounded && !Power.Mounted && !PushingCart && Controls.Pressed(FarmAction.Jump);
             if(Power.Mounted)verticalSpeed=Mathf.Min(0,verticalSpeed);
             if(grounded)verticalSpeed=jump?Mathf.Sqrt(2*Gravity*JumpHeight):-2f;
             float startSpeed=verticalSpeed;
             if(jump || !grounded)verticalSpeed-=Gravity*dt;
             float fallSpeed=(startSpeed+verticalSpeed)*.5f;
-            if(tractor)Power.DriveTractor(direction.y,steer,fallSpeed,dt);
+            if(tractor)Power.DriveTractor(direction.y,steer,fallSpeed,dt,cutHeld);
             else{
                 var travel=player.TransformDirection(new Vector3(direction.x,0,direction.y))*speed;
                 var contact=motor.Move((travel+Vector3.up*fallSpeed)*dt);
                 if((contact&CollisionFlags.Above)!=0 && verticalSpeed>0)verticalSpeed=0;
+                if (!Power.Mounted)
+                    AnimateWalkingCamera(dt, motor.velocity, motor.isGrounded, Lore.Lens || target || Controls.Held(FarmAction.Harvest));
             }
             yard.Cart.Follow(player,Time.deltaTime);
             Lore.Tick(Time.deltaTime);
             UpdateAim();
-            Power.Tick(Time.deltaTime,(tractor?keys.spaceKey.isPressed:mouse.leftButton.isPressed) && !PushingCart,keys.eKey.isPressed,keys.leftShiftKey.isPressed,keys.rKey.isPressed,player.eulerAngles.y);
-            if (keys.fKey.wasPressedThisFrame && !Power.Mounted && Ledger.OwnsCart && (aimedCart || PushingCart))
+            Power.Tick(Time.deltaTime,cutHeld,Controls.Held(FarmAction.Interact),Controls.Held(FarmAction.Sprint),Controls.Held(FarmAction.Refuel),player.eulerAngles.y);
+            if (Controls.Pressed(FarmAction.Cart) && !Power.Mounted && Ledger.OwnsCart && (aimedCart || PushingCart))
             {
                 yard.Cart.TogglePush();handling.PlayOneShot(gateClack,.65f);
-                Notify(PushingCart?"Pushing cart. Press F to park.":"Cart parked.");
                 rhythm.Reset();
                 UpdateAim();
             }
-            else if (keys.eKey.wasPressedThisFrame) Interact();
-            else if (!Lore.Lens && !Power.Powered && !PushingCart && (mouse.leftButton.wasPressedThisFrame ||
-                Ledger.Equipped==FieldTool.Hand && mouse.leftButton.isPressed && target && !Field.IsQuest(target)))
+            else if (Controls.Pressed(FarmAction.Interact)) Interact();
+            else if (!Lore.Lens && !Power.Powered && !PushingCart && (Controls.Pressed(FarmAction.Harvest) ||
+                Ledger.Equipped==FieldTool.Hand && Controls.Held(FarmAction.Harvest) && target && !Field.IsQuest(target)))
             {
                 if (target) Harvest();
                 else rhythm.Reset();
@@ -308,12 +351,17 @@ namespace Quadrifoglio
 
         void LateUpdate()
         {
+            if (!sessionStarted) return;
+            Settings.TickVibration();
             Sale.PourCargo(Power.UnloadProgress,Power.CargoOutlet);
-            if(ScreenMode==View.Field && Time.time-grandpaLineAt<5)yard.GrandpaMouth.Present(Time.time-grandpaLineAt);
+            if(ScreenMode is View.Field or View.Conversation && Time.time-grandpaLineAt<5)
+                yard.GrandpaMouth.Present(Time.time-grandpaLineAt);
             Post.PresentSpeech(ScreenMode==View.Field);
             yard.GrandpaFace.Present(Time.time,Time.deltaTime,yard.GrandpaMouth.Delivering);
             if (ScreenMode is View.Field or View.Discovery || Story.Film==StoryFilm.Supper && ScreenMode==View.Film)
                 Sale.Tick(Time.deltaTime);
+            Achievements.Tick(Time.unscaledDeltaTime, ScreenMode == View.Field && SpokenLine == null &&
+                Sale.ReceiptOpacity <= 0 && string.IsNullOrEmpty(Notice));
             bool showTool=ScreenMode==View.Field || ScreenMode==View.Discovery && rhythm.Age(Time.time)<ToolRhythm.Open;
             Power.Present(ScreenMode==View.Field && !PushingCart && !Sale.HoldingBasket);
             Field.Draw(eyes.transform.position);
@@ -329,7 +377,7 @@ namespace Quadrifoglio
                 UpdateMeadow();PreviewStroke();UpdateBearing();
                 if(announcedQuota<Field.Meadows.Parcels.Length && Field.GateReady(announcedQuota)){
                     var parcel=Field.Meadows.Parcels[announcedQuota++];
-                    if(!parcel.IsOpen)Notify(parcel.Name+" is ready. Open its gate with E. See the field map in Tab.");
+                    if(!parcel.IsOpen)Notify(parcel.Name+" is ready. Open its gate with {Interact}. See the field map in {Journal}.");
                 }
             }
             else StrokeMarks.Clear();
@@ -373,8 +421,12 @@ namespace Quadrifoglio
             }
             if(aimedDish && Beside(aimedDish)){Sell();UpdateAim();return;}
             if(Lore.Use()){UpdateAim();return;}
-            if(Post.Interact()){Lore.AfterPost();UpdateAim();return;}
-            bool boarding=Power.Station==FarmStation.Tractor && !Power.Mounted;
+            bool metAda = Post.Discovered;
+            if(Post.Interact()){
+                if (!metAda && Post.Discovered) Achievements.Unlock(FarmAchievements.TracksAtGelseto);
+                Lore.AfterPost();UpdateAim();return;
+            }
+            bool boarding=(Power.Station is FarmStation.Tractor or FarmStation.Combine) && !Power.Mounted;
             if(Power.Interact()){
                 if(boarding && Power.Mounted){
                     driverLookYaw=0;pitch=16;trailerGlance=0;
@@ -391,7 +443,7 @@ namespace Quadrifoglio
             {
                 if (!Ledger.OwnsCart)
                 {
-                    if (Ledger.BuyCart()){handling.PlayOneShot(saleCoins);Notify("Cart purchased. Press F to push it.");}
+                    if (Ledger.BuyCart()){handling.PlayOneShot(saleCoins);Notify("Cart purchased. Press {Cart} to push it.");}
                 }
                 else if (BesideDish && CartAtSale) Sell();
                 else{
@@ -408,6 +460,11 @@ namespace Quadrifoglio
                 rhythm.Reset();
                 Power.EquipChanged();Notify($"{HarvestLedger.ToolName(tool)} equipped.");
                 UpdateAim();
+            }
+            else if (CanChatWithGrandpa)
+            {
+                SetView(View.Conversation);
+                GrandpaTopics();
             }
 
         }
@@ -438,12 +495,13 @@ namespace Quadrifoglio
                 return Ledger.Cents >= HarvestLedger.CartPrice ? $"E · Buy fodder cart   {HarvestLedger.Money(HarvestLedger.CartPrice)}" :
                     $"Fodder cart   {HarvestLedger.Money(HarvestLedger.CartPrice)}  ·  Need {HarvestLedger.Money(HarvestLedger.CartPrice-Ledger.Cents)} more";
             }
-            string use = PushingCart ? "F · Park" : "F · Push";
+            string use = PushingCart ? "" : "     {Cart} · Push";
             if (BesideDish && CartAtSale && SaleCount > 0)
-                return $"E · Sell {SaleCount} for {HarvestLedger.Money(SaleCount)}     {use}";
+                return $"E · Sell {SaleCount} for {HarvestLedger.Money(SaleCount)}{use}";
             int transfer = Mathf.Min(Ledger.Stems, Ledger.CartCapacity - Ledger.CartLoad);
-            if(transfer==0 && Ledger.CartLoad>=Ledger.CartCapacity)return $"Cart full   ·   Take it to the rabbit farm     {use}";
-            return transfer > 0 ? $"E · Load {transfer} into cart     {use}" : $"Cart {Ledger.CartLoad}/{Ledger.CartCapacity}     {use}";
+            if(transfer==0 && Ledger.CartLoad>=Ledger.CartCapacity)return $"Take the cart to the rabbit farm{use}";
+            return transfer > 0 ? $"E · Load {transfer} into cart{use}" :
+                PushingCart ? "" : $"Cart {Ledger.CartLoad}/{Ledger.CartCapacity}{use}";
         }
 
         void UpdateAim()
@@ -475,11 +533,11 @@ namespace Quadrifoglio
                     if(Story.MetGrandpa && hit.transform==Story.FarmProps.PracticeStem)target=hit.transform;
                     else if (yard.Field.Contains(hit.transform)) target = hit.transform;
                     else if(hit.transform==yard.Plot || hit.transform==yard.Ground)
-                        target=Field.AimAt(hit.point,eyes.transform.position,reach,Ledger.Equipped!=FieldTool.Hand);
+                        target=Field.AimAt(hit.point,HarvestOrigin,reach,Ledger.Equipped!=FieldTool.Hand);
                 }
             }
             if(Power.Mounted && Farmyard.InPumpLane(player.position))Power.Station=FarmStation.Pump;
-            string machinery=Power.Prompt(Keyboard.current!=null && Keyboard.current.leftShiftKey.isPressed);
+            string machinery=Power.Prompt(Controls.Held(FarmAction.Sprint));
             if(aimedGate)Prompt=aimedGate.Prompt;
             else if(aimedDish && Beside(aimedDish))Prompt=SaleCount>0?$"E · Feed {SaleCount:N0} clovers   +{HarvestLedger.Money(SaleCount)}":
                 aimedDish==yard.FoldDish?"Grandpa’s feeding dish · Bring clover here":"Rabbits’ feeding dish · Bring clover here";
@@ -490,16 +548,16 @@ namespace Quadrifoglio
             else if (!Story.MetGrandpa && FarmerDistance < 2.35f) Prompt = "E  ·  Talk to Grandpa";
             else if (aimedCart) Prompt = CartPrompt();
             else if (!Power.Mounted && aimedTool is FieldTool offer) Prompt = OfferPrompt(offer);
-            else if (PushingCart) Prompt = "F · Park cart";
-            else if(Lore.Lens)Prompt="V · Lower sight clover";
-            else if(target && target==Story.FarmProps.PracticeStem)Prompt=Ledger.Equipped!=FieldTool.Hand?"1 · Use your hand":Ledger.Stems>=Ledger.Capacity?"Basket full · Feed the rabbit first":"Click · Pick Grandpa’s sample";
+            else if (PushingCart || Lore.Lens) Prompt = "";
+            else if (CanChatWithGrandpa) Prompt = "E · Talk to Nonno Enzo";
+            else if(target && target==Story.FarmProps.PracticeStem)Prompt=Ledger.Equipped!=FieldTool.Hand?"1 · Use your hand":Ledger.Stems>=Ledger.Capacity?"":"Click · Pick Grandpa’s sample";
             else if (target && Field.IsQuest(target)) Prompt = Ledger.Equipped==FieldTool.Hand?$"Click · Pick the {Field.GiftOf(target).ToString().ToLowerInvariant()} quadrifoglio":Power.Mounted?"G · Step down to pick the four-leaf clover":"1 · Pick the four-leaf clover by hand";
             else if (Power.LuckyBrake) Prompt=Power.Mounted?"G · Step down and pick the clover":"1 · Pick the clover by hand";
             else if (Power.Powered){
                 if(Power.Reserve<=0)Prompt=Power.CanPour?"Hold R · Refill from your can":"Tank empty   ·   Get petrol from the pump";
-                else if(Ledger.Space(Ledger.Equipped)<=0)Prompt=Power.Mounted?"Load full   ·   Follow the lane to the rabbit farm":Ledger.OwnsCart?"Basket full   ·   Load your cart or fill the rabbits’ dish":"Basket full   ·   Visit the rabbits’ dish";
+                else if(Ledger.Space(Ledger.Equipped)<=0)Prompt="";
                 else if(!Power.Running)Prompt="Q · Start engine";
-                else Prompt=target && !Power.Cutting?"Hold click · Cut while moving":"";
+                else Prompt=target && !Power.Cutting?$"{Power.CutControl} · Cut while moving":"";
             }
             else if(target && Field.IsPractice(target)){showStroke=true;Prompt="Click · Practice stroke";}
             else if (target && Ledger.Stems < Ledger.Capacity){
@@ -510,7 +568,39 @@ namespace Quadrifoglio
                 };
             }
             else if (FarmerDistance < 2.35f) Prompt = "Grandpa’s feeding dish · $0.01 per stem";
-            else Prompt = Ledger.Stems == Ledger.Capacity ? "Basket full  ·  Return to the feeding dish" : "";
+            else Prompt = "";
+        }
+
+        internal void SetAutoAdvance(bool enabled)
+        {
+            Story.AutoAdvance=enabled;
+            Settings.Values.autoAdvance=enabled;
+            Settings.Save();
+        }
+
+        void AnimateWalkingCamera(float dt, Vector3 velocity, bool onGround, bool focusing)
+        {
+            if (!Settings.Values.cameraMotion)
+            {
+                eyes.transform.localPosition = StandingEye;
+                motionWeight = strideWeight = 0;
+                return;
+            }
+
+            float speed = onGround ? Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, 6f) : 0f;
+            stridePhase = Mathf.Repeat(stridePhase + speed * dt * 2.9f, 2f * Mathf.PI);
+            breathPhase = Mathf.Repeat(breathPhase + dt * 1.25f, 2f * Mathf.PI);
+            strideWeight = Mathf.Lerp(strideWeight, Mathf.Clamp01(speed / 5.6f), 1f - Mathf.Exp(-8f * dt));
+            float desiredMotion = focusing ? 0f : 1f - Mathf.InverseLerp(22f, 55f, pitch);
+            motionWeight = Mathf.MoveTowards(motionWeight, desiredMotion, 4f * dt);
+
+            float breath = Mathf.Sin(breathPhase) * (1f - .7f * strideWeight);
+            float sway = Mathf.Sin(stridePhase) * strideWeight;
+            float rise = -Mathf.Cos(2f * stridePhase) * strideWeight;
+            eyes.transform.localPosition = StandingEye + motionWeight * new Vector3(
+                .003f * Mathf.Sin(breathPhase * 2f) + .014f * sway, .011f * breath + .019f * rise, 0);
+            eyes.transform.localRotation *= Quaternion.Euler(
+                (-.16f * breath + .12f * rise) * motionWeight, 0, -.20f * sway * motionWeight);
         }
 
         void PreviewStroke()
@@ -519,10 +609,11 @@ namespace Quadrifoglio
             int bonus=BeatReady?2:0;
             int limit=Mathf.Min(Ledger.Capacity-Ledger.Stems,Ledger.HarvestLimit+bonus);
             bool changed=target.position!=lastAim || Field.Harvested!=lastHarvested || lastLimit!=limit || lastBonus!=bonus || lastReach!=Ledger.HarvestReach || Ledger.Equipped!=lastPreviewTool;
-            bool moved=eyes.transform.position!=lastEye || player.forward!=lastForward;
+            var origin=HarvestOrigin;
+            bool moved=origin!=lastEye || player.forward!=lastForward;
             if(!changed && StrokeMarks.Count>0 && !moved)return;
-            Field.Preview(target,eyes.transform.position,player.forward,Ledger,bonus,StrokeMarks);
-            lastAim=target.position;lastEye=eyes.transform.position;lastForward=player.forward;
+            Field.Preview(target,origin,player.forward,Ledger,bonus,StrokeMarks);
+            lastAim=target.position;lastEye=origin;lastForward=player.forward;
             lastHarvested=Field.Harvested;lastLimit=limit;lastBonus=bonus;lastReach=Ledger.HarvestReach;lastPreviewTool=Ledger.Equipped;
         }
 
@@ -546,11 +637,11 @@ namespace Quadrifoglio
             }
             else if(GuidedPlot==-3){
                 name="Grandpa’s dish";point=yard.FoldDish.position;
-                if(Beside(yard.FoldDish)){GuidedPlot=0;Notify("Grandpa’s dish · Look at the bowl and press E.");}
+                if(Beside(yard.FoldDish)){GuidedPlot=0;Notify("Grandpa’s dish · Look at the bowl and press {Interact}.");}
             }
             else if(GuidedPlot==-1){
                 name="Petrol lane";point=Farmyard.PumpLane;
-                if(Farmyard.InPumpLane(player.position)){GuidedPlot=0;Notify("Petrol lane · Hold E to refuel.");}
+                if(Farmyard.InPumpLane(player.position)){GuidedPlot=0;Notify("Petrol lane · Hold {Interact} to refuel.");}
             }
             else if(GuidedPlot>0){
                 var parcel=GuidedPlot==1?null:Field.Meadows.Parcels[GuidedPlot-2];
@@ -578,10 +669,7 @@ namespace Quadrifoglio
             int hand=Ledger.Stems, cart=includeCart ? Ledger.CartLoad : 0;
             int payment = Ledger.Sell(includeCart);
             if (payment <= 0) return;
-            bool first=Story.MetGrandpa && !Story.FirstDelivery;
-            Sale.Begin(hand,cart,payment,first,dish:NearbyDish);
-            if (first) StartConversation(StoryFilm.Supper);
-            else UpdateAim();
+            FeedRabbits(hand,cart,payment,dish:NearbyDish);
         }
 
         CloverField.Gift lastGift;
@@ -596,7 +684,7 @@ namespace Quadrifoglio
                 if(!hand || !Ledger.StoreStem())return;
                 picked.Clear();picked.Add(target);target.gameObject.SetActive(false);
                 StartCoroutine(PerkRabbit());
-            }else found = yard.Field.Pick(target, eyes.transform.position, player.forward, Ledger, picked, linked ? 2 : 0);
+            }else found = yard.Field.Pick(target, HarvestOrigin, player.forward, Ledger, picked, linked ? 2 : 0);
             if (picked.Count == 0) { rhythm.Reset(); return; }
             if(hand)lastHandPick=Time.time;
             rhythm.Record(Time.time, Ledger.Equipped, Ledger.RhythmLevel, linked);
@@ -611,8 +699,10 @@ namespace Quadrifoglio
                 if(lastGift==CloverField.Gift.Green)Lore.RecordGreen(target);
 
                 SetView(View.Discovery);
+                Settings.Pulse(.65f,.9f,.25f);
             }
-            else if(!Field.IsPractice(target) && Story.TeachFullBasket()) Notify("Basket full. Visit the rabbits’ dish, or train Basket in Skills (Tab).");
+            else if(!Field.IsPractice(target) && Story.TeachFullBasket()) Notify("Feed the rabbits to empty your basket. Upgrade capacity in {Journal}.");
+            if (!found) Settings.Pulse(.14f,.28f,.055f);
             UpdateAim();
         }
 
@@ -641,9 +731,71 @@ namespace Quadrifoglio
             });
         }
 
+        internal const int HarvestGoal = 500_000;
+        internal int HarvestGoalCount => Mathf.Min(Field.Harvested,HarvestGoal);
+        internal bool HarvestGoalReached => HarvestGoalCount>=HarvestGoal;
+        internal string HarvestGoalStatus => $"{HarvestGoalCount:N0} / {HarvestGoal:N0} clovers gathered";
+        internal string MapHarvestStatus => $"Total map harvest · {Field.MapHarvestHundredths*.01f:0.00}%";
+
+        internal bool GrandpaHasRouteTopic => !Story.FirstDelivery || !Post.Discovered;
+        internal bool GrandpaHasRedTopic => !Field.Delivered(CloverField.Gift.Red);
+        internal bool GrandpaHasHarvestTopic => Story.FirstDelivery;
+        bool CanChatWithGrandpa => Story.MetGrandpa && AtGrandpa && !target && !Lore.Lens &&
+            !Power.Mounted && !PushingCart && (GrandpaHasRouteTopic || GrandpaHasRedTopic || GrandpaHasHarvestTopic);
+        internal string GrandpaConversationLine { get; private set; }
+        internal bool GrandpaAnswered => !string.IsNullOrEmpty(GrandpaConversationLine);
+        internal string GrandpaRouteTopic => Story.FirstDelivery?"Ask about Gelseto":"Ask about the rabbits";
+
+        internal void GrandpaTopics()
+        {
+            GrandpaConversationLine = null;
+            GrandpaLine = null;
+            grandpaLineAt = float.NegativeInfinity;
+            yard.GrandpaMouth.Stop();
+        }
+
+        internal void AskGrandpaAboutRoute()
+        {
+            if (!GrandpaHasRouteTopic) return;
+            AnswerGrandpa(Story.FirstDelivery
+                ? "Press {Sight} anywhere on foot. Follow the bootprints to Ada, the postwoman."
+                : Ledger.Stems>0 ? "Look at the dish beside the counter and press {Interact} to feed the rabbit."
+                : "Pick the clover on my counter, then bring it to the feeding dish.");
+        }
+
+        internal void AskGrandpaAboutRedClover()
+        {
+            if (GrandpaHasRedTopic) AnswerGrandpa("Look for a red quadrifoglio in Prato dei Conigli. Bring it to my counter.");
+        }
+
+        internal void AskGrandpaAboutHarvest()
+        {
+            if (!GrandpaHasHarvestTopic) return;
+            string summary=$"{HarvestGoalStatus}. {MapHarvestStatus}.";
+            AnswerGrandpa(HarvestGoalReached?$"You met my harvest target. {summary}":summary);
+        }
+
+        void AnswerGrandpa(string line)
+        {
+            GrandpaConversationLine = line;
+            SpeakGrandpa(line);
+        }
+
+        internal void CloseGrandpaConversation()
+        {
+            GrandpaTopics();
+            SetView(View.Field);
+        }
+
         internal void SayGrandpa(string line)
         {
-            grandpaLineAt=Time.time;GrandpaLine="Nonno Enzo: "+line;yard.GrandpaMouth.BeginLine(line,5);
+            GrandpaLine="Nonno Enzo: "+line;
+            SpeakGrandpa(line);
+        }
+
+        void SpeakGrandpa(string line)
+        {
+            grandpaLineAt=Time.time;yard.GrandpaMouth.BeginLine(line,5);
             if(paperSound)handling.PlayOneShot(paperSound);
         }
         internal void FastenRivet(){if(gateClack)handling.PlayOneShot(gateClack,.78f);}
@@ -664,12 +816,25 @@ namespace Quadrifoglio
         }
         void DeliverCargo(int count)
         {
+            if (count > 0) FeedRabbits(0,0,count,bulk:count);
+        }
+
+        void FeedRabbits(int hand,int cart,int payment,int bulk=0,Transform dish=null)
+        {
             bool first=Story.MetGrandpa && !Story.FirstDelivery;
-            Sale.Begin(0,0,count,first,count);
+            Sale.Begin(hand,cart,payment,first,bulk,dish);
+            Achievements.Unlock(FarmAchievements.FirstRabbitSupper);
             if(first)StartConversation(StoryFilm.Supper);
+            Settings.Pulse(.30f,.52f,.16f);
         }
         void Notify(string message) { notice = message; noticeUntil = Time.time + 3; }
-        void OnApplicationFocus(bool focus) { if (!focus && player && (ScreenMode is View.Field or View.Film or View.Discovery)) SetView(View.Pause); }
+        void OnApplicationFocus(bool focus)
+        {
+            if (focus) return;
+            Settings?.StopVibration();
+            if (player && ScreenMode is (View.Field or View.Film or View.Discovery)) SetView(View.Pause);
+        }
+        void OnDisable() => Settings?.StopVibration();
         void OnDestroy() { if(!sessionStarted)return; Story?.ReleasePhotoMesh(); Lore?.Dispose(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
     }
 }

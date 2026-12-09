@@ -54,7 +54,7 @@ namespace Quadrifoglio
             previousPosition = position;
             float dt = Time.deltaTime;
             if (!show || dt <= 0) return;
-            bool driving = session.Power.Mounted && session.Ledger.Equipped == FieldTool.Tractor;
+            bool driving = session.Power.CabVehicle;
             float speed = delta.magnitude / dt;
             airborne = Mathf.MoveTowards(airborne, !session.Power.Mounted && !player.isGrounded ? 1 : 0, dt * 8);
             bool walking = player.isGrounded && !session.Power.Mounted && speed > .08f && speed < 12f;
@@ -65,7 +65,7 @@ namespace Quadrifoglio
                 direction = Vector3.Dot(delta, player.transform.forward) < -delta.magnitude * .35f ? -1 : 1;
             }
             seated = Mathf.MoveTowards(seated, driving ? 1 : 0, dt * 6f);
-            transform.localPosition = driving ? new Vector3(-.04f,.36f,-.58f) : Vector3.back * .26f;
+            transform.localPosition = driving ? session.Power.DriverOffset + new Vector3(-.04f,.36f,-.58f) : Vector3.back * .26f;
             if (driving != handsOnWheel)
             {
                 handsOnWheel = driving;

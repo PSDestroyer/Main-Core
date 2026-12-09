@@ -93,8 +93,9 @@ namespace Quadrifoglio
         internal Vector3 CounterShotPoint(Vector3 offset)
         {
             var rake=displays[FieldTool.Rake];
-            var middle=(rake.position+displays[FieldTool.Scythe].position)*.5f;
-            return middle+rake.rotation*offset;
+            var scythe=displays[FieldTool.Scythe];
+            var focus=(rake.TransformPoint(Vector3.up*.67f)+scythe.TransformPoint(Vector3.up*.67f))*.5f;
+            return focus+Quaternion.LookRotation(rake.forward,Vector3.up)*(offset-Vector3.up*.67f);
         }
 
         public void Display(FieldTool tool, Transform parent, Vector3 position)

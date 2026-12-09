@@ -11,8 +11,6 @@ namespace Quadrifoglio
         internal bool CardFiled {get;private set;}
         internal bool ToyKept {get;private set;}
         internal bool SupperSeen {get;private set;}
-        internal int Imprint {get;private set;}=-1;
-        internal float StampAge {get;private set;}
         internal float BookOpening {get;private set;}
         float trail,angle,goalAngle,mealTime;
         int supperDay;
@@ -26,6 +24,7 @@ namespace Quadrifoglio
         Quaternion restRotation,cameraRotation;
         float cameraFov;
         internal Transform FamilyPhotograph=>props.Souvenir(LoreSite.FamilyPhoto);
+        internal Texture2D FamilyPrint=>props.PaperArt(false);
         internal Texture2D PostcardPrint=>props.PaperArt(true);
 
         internal void BuildKeepsakes(Texture2D family,Texture2D card)=>props.BuildKeepsakes(game.Story.FarmProps,family,card);
@@ -36,20 +35,23 @@ namespace Quadrifoglio
                 props.GuideNino(trail);
             }
             if(game.Field.Delivered(Gift.Blue))BookOpening=Mathf.MoveTowards(BookOpening,1,dt*1.2f);
-            if(Imprint>=0)StampAge+=dt;
         }
 
         internal string ReadingTitle=>reading switch{
             LoreSite.Guests=>"A place at supper",LoreSite.WoodenRabbit=>"The crooked rabbit",
             LoreSite.OldPostcard=>"Lucia’s postcard",_=>"Summer at the hutches"};
         internal string ReadingLine=>reading switch{
-            LoreSite.Guests=>mealTime<2?"Three places. One stem.":mealTime<7?"They pass it round, one leaf apiece.":"The last guest stays to wash up.",
+            LoreSite.Guests=>null,
             LoreSite.WoodenRabbit=>angle>90?"M + L. Lucia carved the straight ear. I carved the other one.":"One ear bends just like the rabbit on my childhood card.",
             LoreSite.OldPostcard=>angle>90?PostcardText.Replace('\n',' '):"Poggio del Mulino, before the shutters were painted.",
             _=>angle>90?PhotoText:"Nonno’s rabbit in the feed bucket, one summer long ago."};
-        internal string ReadingKeys=>reading==LoreSite.Guests?"Esc  Leave the table":
-            !turned?"F  Turn over     Esc  Put back":reading==LoreSite.OldPostcard?"F  Turn over     E  File in journal":
-            reading==LoreSite.WoodenRabbit?"F  Turn over     E  Keep the rabbit":"F  Turn over     E  Return the photograph";
+        internal bool ReadingAtTable=>reading==LoreSite.Guests;
+        internal string ReadingKeepAction=>!turned?null:reading switch
+        {
+            LoreSite.OldPostcard=>"File in journal",
+            LoreSite.WoodenRabbit=>"Keep the rabbit",
+            _=>"Return the photograph"
+        };
         internal void OpenKeepsake(LoreSite site){
             reading=site;angle=goalAngle=0;turned=false;mealTime=0;
             var eye=props.Eyes;

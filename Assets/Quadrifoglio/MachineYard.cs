@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Quadrifoglio
 {
-    public enum FarmStation { None, Brush, Mower, Tractor, Pump, Can, Rack, MountedCan }
+    public enum FarmStation { None, Brush, Mower, Tractor, Pump, Can, Rack, MountedCan, Combine }
 
     [System.Serializable]
     public sealed partial class MachineYard
@@ -25,7 +25,8 @@ namespace Quadrifoglio
         [SerializeField] Transform cartCan, carriedBrush, spool, trailerPile;
         [SerializeField] Transform[] brushSleeves=new Transform[2];
         float brushLowering;
-        public Transform Rig(FieldTool t)=>rigs[(int)t];
+        [SerializeField] internal CombineHarvester combine;
+        public Transform Rig(FieldTool t)=>t==FieldTool.Combine?combine.transform:rigs[(int)t];
         public MachineYard(Farmyard yard,Transform eyes)
         {
             root=yard.transform;
@@ -298,8 +299,9 @@ namespace Quadrifoglio
         void Label(Transform p,string text,Vector3 pos,float size){
             var t=Group(text,pos,p);var label=t.gameObject.AddComponent<TextMesh>();label.text=text;label.fontSize=48;label.characterSize=size*.43f;label.anchor=TextAnchor.MiddleCenter;label.color=Color.white;}
         public FarmStation Hit(Transform hit){
-            while(hit && hit!=root){if(offers.TryGetValue(hit,out var station))return station;hit=hit.parent;}return FarmStation.None;}
+            while(hit && hit!=root){if(combine && hit==combine.transform)return FarmStation.Combine;if(offers.TryGetValue(hit,out var station))return station;hit=hit.parent;}return FarmStation.None;}
         public void Mount(FieldTool t,bool mounted){
+            if(t==FieldTool.Combine){combine.SetMounted(mounted);lastRigPosition=combine.transform.position;return;}
             foreach(var c in Rig(t).GetComponentsInChildren<Collider>())c.enabled=!mounted && (!c.isTrigger || !c.transform.IsChildOf(cutters[(int)t]));
             lastRigPosition=Rig(t).position;
         }
@@ -310,7 +312,7 @@ namespace Quadrifoglio
         public void Present(FieldTool tool,Transform player,bool active,bool cutting,float sweep,HarvestLedger ledger,float unloading,bool brake,float steer,bool running){
             register.Tick(Time.deltaTime);
             bool driving=tool==FieldTool.Tractor;
-            bool rolling=driving || tool==FieldTool.Mower;
+            bool rolling=driving || tool is FieldTool.Mower or FieldTool.Combine;
             float travel=rolling?Vector3.Dot(player.position-lastRigPosition,player.forward):0;
             AnimateDriver(driving && active?steer:0,driving && active && running,cutting,
                 Mathf.Abs(travel)/Mathf.Max(Time.deltaTime,.001f),ledger.Fuel(FieldTool.Tractor)/HarvestLedger.Tank(FieldTool.Tractor));
@@ -324,6 +326,12 @@ namespace Quadrifoglio
                 EnginePuffs(brushExhaust,running,cutting);
                 spool.Rotate(0,cutting?1000*Time.deltaTime:0,0);}
             else brushLowering=0;
+            if(combine)combine.SetHeaderLevel(ledger.Level(Upgrade.Combine));
+            if(tool==FieldTool.Combine){
+                combine.transform.SetPositionAndRotation(player.position,player.rotation);
+                combine.Present(travel,steer,active && cutting,unloading);
+                lastRigPosition=player.position;
+            }
             if(tool==FieldTool.Mower||tool==FieldTool.Tractor){
                 var rig=Rig(tool);rig.SetPositionAndRotation(player.position,player.rotation);
                 float size=(tool==FieldTool.Tractor?1.1f:.84f)+ledger.ToolLevel*.16f;

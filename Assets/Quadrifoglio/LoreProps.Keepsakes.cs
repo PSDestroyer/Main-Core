@@ -6,8 +6,8 @@ namespace Quadrifoglio
     internal sealed partial class LoreProps
     {
         [SerializeField] Transform photo,letter,carving,magnet,plainMagnet,bookCover;
-        [SerializeField] Transform[] plaster,imprints,diners,servingHands;
-        [SerializeField] Transform feast,sharedStem,dishcloth,stampLeaf;
+        [SerializeField] Transform[] diners,servingHands;
+        [SerializeField] Transform feast,sharedStem,dishcloth;
         [SerializeField] Texture2D familyPrint,postalPrint;
         internal Texture2D PaperArt(bool postcard)=>postcard?postalPrint:familyPrint;
 
@@ -30,28 +30,8 @@ namespace Quadrifoglio
             magnet=Rabbit(set.FridgeCard,new(-.03f,.30f,-.054f),.56f);
             plainMagnet=set.FridgeCard.Find("Red magnet");
 
-            plaster=new Transform[3];imprints=new Transform[3];
-            for(int i=0;i<3;i++){
-                var spot=Group(sites[LoreSite.Wall],"Wet mortar "+(i+1),new(-.88f+i*.60f,.54f,-.21f));
-                plaster[i]=spot;
-                Part(spot,"Fresh lime mortar",Vector3.zero,new(.42f,.245f,.05f),Pigment.Paving,PrimitiveType.Sphere);
-                Register(LoreSite.MortarLeft+i,spot,new(.45f,.24f,.105f));
-                spot.GetComponent<BoxCollider>().center=Vector3.zero;
-                imprints[i]=Group(spot,"Four pressed leaflets",Vector3.back*.033f);
-                for(int k=0;k<4;k++){
-                    var arm=Group(imprints[i],"Leaf vein",Vector3.zero);
-                    arm.localRotation=Quaternion.Euler(0,0,k*90+18);
-                    foreach(int side in new[]{-1,1})
-                        Ball(arm,"Indented lobe",new(side*.016f,.040f,0),new(.044f,.069f,.009f),Pigment.Earth).localEulerAngles=new(0,0,-side*20);
-                }
-                Show(imprints[i],false);Show(spot,false);
-            }
-            stampLeaf=Group(Root,"Pietro's ivory cutting",Vector3.zero);
-            var original=yard.Field.Plant(Gift.Ivory);
-            stampLeaf.gameObject.AddComponent<MeshFilter>().sharedMesh=original.GetComponent<MeshFilter>().sharedMesh;
-            stampLeaf.gameObject.AddComponent<MeshRenderer>().sharedMaterial=original.GetComponent<MeshRenderer>().sharedMaterial;
             BuildFeast();
-            Show(counter,false);Show(slip,false);Show(cache,false);Show(magnet,false);Show(stampLeaf,false);
+            Show(counter,false);Show(slip,false);Show(cache,false);Show(magnet,false);
         }
 
         Transform Paper(Transform site,Texture2D art,string caption,string message)
@@ -151,17 +131,6 @@ namespace Quadrifoglio
             }
             Show(sites[LoreSite.WoodenRabbit],lore.AtRoot && !lore.ToyKept);
             Show(magnet,lore.ToyKept);Show(plainMagnet,!lore.ToyKept);
-            for(int i=0;i<3;i++){
-                bool chosen=lore.Imprint==i;
-                Show(plaster[i],yard.Field.Delivered(Gift.Ivory) && (lore.Imprint<0 || chosen));
-                Show(imprints[i],chosen && lore.StampAge>.38f);
-            }
-            Show(stampLeaf,lore.Imprint>=0 && lore.StampAge<1.1f);
-            if(stampLeaf.gameObject.activeSelf){
-                float distance=.014f+.13f*Mathf.Clamp01(Mathf.Abs(lore.StampAge-.45f)*2.4f);
-                stampLeaf.SetPositionAndRotation(plaster[lore.Imprint].position+Vector3.back*distance,Quaternion.Euler(-90,0,0));
-                stampLeaf.localScale=new(.42f,.10f,.42f);
-            }
         }
         internal Transform Souvenir(LoreSite site)=>site switch{LoreSite.FamilyPhoto=>photo,LoreSite.OldPostcard=>letter,_=>carving};
         internal Camera Eyes=>eyes;

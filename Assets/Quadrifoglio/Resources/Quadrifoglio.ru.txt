@@ -1,0 +1,757 @@
+# English source | Russian display. Numbered placeholders capture dynamic values.
+Settings|Настройки
+General|Общие
+Display|Экран
+Controls|Управление
+Language|Язык
+English|Английский
+Master volume|Общая громкость
+Mouse sensitivity|Чувствительность мыши
+Vertical mouse look|Вертикальная ось мыши
+Inverted|Инвертированная
+Normal|Обычная
+Camera motion|Покачивание камеры
+Subtle|Лёгкое
+Field of view|Угол обзора
+Automatic subtitles|Автопрокрутка реплик
+On|Вкл.
+Off|Выкл.
+Controller vibration|Вибрация геймпада
+Test vibration|Проверить вибрацию
+Controller connected|Геймпад подключён
+Connect a controller|Подключите геймпад
+Window mode|Режим экрана
+Windowed|В окне
+Borderless|Без рамки
+System default|По умолчанию
+Resolution|Разрешение
+Desktop|Как на рабочем столе
+Clover draw distance|Дальность отрисовки клевера
+Vertical sync|Вертикальная синхронизация
+Frame rate limit|Ограничение кадров
+Display refresh|Частота экрана
+Unlimited|Без ограничения
+Window mode and resolution apply in the standalone game.|Режим экрана и разрешение применяются в отдельной сборке игры.
+Restore defaults|Сбросить настройки
+Cancel|Отмена
+Move forward / drive|Вперёд / движение машины
+Move back / reverse|Назад / задний ход
+Move left / steer|Влево / поворот налево
+Move right / steer|Вправо / поворот направо
+Run / refuel petrol can|Бег / заправка канистры
+Jump / cut from cab / next line|Прыжок / покос из кабины / следующая реплика
+Interact / next journal tab|Взаимодействие / следующая вкладка
+Open upgrades|Открыть улучшения
+Push or park cart / turn over|Толкать или оставить тележку / перевернуть
+Raise or lower sight clover|Поднять или опустить клевер прозрения
+Spin CloverCoin|Вращать монету клевера
+Ignition / previous journal tab|Зажигание / предыдущая вкладка
+Step down from vehicle|Спуститься с машины
+Refuel from petrol can|Заправить из канистры
+Select hand / first reply|Выбрать руку / первый ответ
+Select rake / second reply|Выбрать грабли / второй ответ
+Select scythe / leave dialogue|Выбрать косу / завершить разговор
+Select brush cutter|Выбрать мотокосу
+Harvest / place clover in card|Сбор клевера / вложить клевер в открытку
+Look back from tractor|Посмотреть назад из трактора
+Confirm / skip scene|Подтвердить / пропустить сцену
+Toggle automatic subtitles|Режим автопрокрутки реплик
+Journal selection up|Выбор в журнале вверх
+Journal selection down|Выбор в журнале вниз
+Journal selection left|Выбор в журнале влево
+Journal selection right|Выбор в журнале вправо
+Esc is reserved for pause and back.|Esc открывает паузу и возвращает назад.
+Press a key or mouse button. Esc cancels.|Нажмите клавишу или кнопку мыши. Esc отменяет выбор.
+Bindings swapped with «{0}».|Клавиши поменялись с действием «{0}».
+Binding saved.|Клавиша назначена.
+LMB|ЛКМ
+RMB|ПКМ
+MMB|СКМ
+Mouse 4|Мышь 4
+Mouse 5|Мышь 5
+Hold {Interact}|Удерж. {Interact}
+Hold {Refuel}|Удерж. {Refuel}
+Hold {Jump}|Удерж. {Jump}
+Hold {Harvest}|Удерж. {Harvest}
+Paused|Пауза
+Resume|Продолжить
+Quit|Выйти
+Back|Назад
+Previous|Назад
+Next|Далее
+Upgrades|Улучшения
+‹ Upgrades|‹ Улучшения
+Upgrade|Улучшить
+Upgrade {0}|Улучшить {0}
+Need {0} more|Не хватает {0}
+Field Journal|Полевой журнал
+Player|Игрок
+Tools|Инструменты
+Map|Карта
+Missions|Задания
+Post route|Почта
+Field notes|Заметки
+Finds|Находки
+Stamps|Достижения
+Clover|Клевер
+Park|Оставить
+Full|Полная корзина
+{0} / {1} · Full|{0} / {1} · полн.
+Harvest milestone · {0}%|Собрано · {0}%
+{Forward}/{Left}/{Backward}/{Right} · Move {Jump} · Jump|{Forward}/{Left}/{Backward}/{Right} · Ходьба    {Jump} · Прыжок
+{Forward}/{Backward} Drive · {0} · {Ignition} Ignition · {Dismount} Step down · Hold {Refuel} to pour|{Forward}/{Backward} · Ход    {0}    {Ignition} · Пуск    {Dismount} · Сойти    Удерж. {Refuel} · Залить
+{Forward}/{Backward} Drive · {0} · {Ignition} Ignition · {Dismount} Step down|{Forward}/{Backward} · Ход    {0}    {Ignition} · Пуск    {Dismount} · Сойти
+{0} · {Ignition} Ignition · {Hand} Hand · Hold {Refuel} to pour|{0}    {Ignition} · Пуск    {Hand} · Рука    Удерж. {Refuel} · Залить
+{0} · {Ignition} Ignition · {Hand} Hand|{0}    {Ignition} · Пуск    {Hand} · Рука
+Hold Space|Удерж. {Jump}
+Hold click|Удерж. {Harvest}
+Swing now|Взмах!
+Skip scene|Пропустить сцену
+Place the gold clover|Вложить клевер
+Auto-advance on|Автопрокрутка вкл.
+Auto-advance off|Автопрокрутка выкл.
+Next line|Далее
+Back to topics|К темам
+See you later|До встречи
+Ask about the red leaf|О красном клевере
+Ask about the rabbits|О кроликах
+Ask about Gelseto|О Джельсето
+Nonno Enzo|Дедушка Энцо
+Ada Bellini|Ада Беллини
+Adriano Vite|Адриано Вите
+Lorenzo|Лоренцо
+Lucia|Лучия
+Nino|Нино
+Matteo|Маттео
+Matteo · personal|Маттео · личное
+The Folletti|Фоллетти
+Prato dei Conigli|Прато-деи-Конильи
+Gelseto|Джельсето
+Poggio del Mulino|Поджо-дель-Мулино
+Vigna del Mulino|Винья-дель-Мулино
+Pascolo del Crinale|Пасколо-дель-Кринале
+Radura del Pozzo|Радура-дель-Поццо
+The golden quadrifoglio|Золотой четырёхлистник
+Homecoming|Возвращение домой
+Find Nonno Enzo.|Найдите дедушку Энцо.
+A promise to Lucia|Обещание Лучии
+Finish Lucia’s card in the treehouse.|Закончите открытку Лучии в домике на дереве.
+Find a golden four-leaf clover for Lucia’s housewarming card.|Найдите золотой четырёхлистник для открытки на новоселье Лучии.
+The rabbits’ supper|Ужин для кроликов
+Feed the rabbit beside Enzo’s counter.|Покормите кролика у прилавка Энцо.
+Pick a clover for the rabbit.|Сорвите клевер для кролика.
+Summer at the hutches|Лето у кроличьих клеток
+Look for a red quadrifoglio in Prato dei Conigli.|Поищите красный четырёхлистник в Прато-деи-Конильи.
+Bring the red leaf to Enzo at his counter.|Отнесите красный лист Энцо к прилавку.
+Tracks at Gelseto|Следы в Джельсето
+Follow Ada’s bootprints to the old post desk.|Идите по следам Ады к старому почтовому столу.
+A card from Lucia|Открытка от Лучии
+Look for a blue quadrifoglio for Ada’s book.|Найдите синий четырёхлистник для книги Ады.
+Return the blue leaf to Ada.|Отнесите синий лист Аде.
+Turn over the photograph on Enzo’s counter and read Lucia’s note.|Переверните фотографию на прилавке Энцо и прочитайте записку Лучии.
+Read the postcard on Ada’s desk and file it in your journal.|Прочитайте открытку на столе Ады и вложите её в журнал.
+The crooked rabbit|Кролик с кривым ухом
+Look beneath the mulberry root. Turn the rabbit over.|Загляните под корень тутового дерева. Переверните фигурку кролика.
+Follow Nino’s lantern to the mulberry below your childhood treehouse.|Идите за фонарём Нино к тутовому дереву под вашим домиком.
+A place at supper|Место за ужином
+Sit beside the little saucer to see who comes to eat.|Сядьте рядом с блюдцем и посмотрите, кто придёт на ужин.
+Return to the little saucer at the rabbit farm after the next sunset.|Вернитесь к блюдцу на кроличьей ферме после следующего заката.
+The packers’ change|Мелочь упаковщиков
+Check beneath the old orchard packing bench.|Загляните под старый упаковочный стол в саду.
+The racing badge|Гоночная эмблема
+Find the violet quadrifoglio from Nino’s sketch.|Найдите фиолетовый четырёхлистник с рисунка Нино.
+Bring the violet leaf to Nino at Gelseto.|Отнесите фиолетовый лист Нино в Джельсето.
+Mend the mill wall|Починить стену мельницы
+Return the fallen stones to the wall ({0}/3).|Верните выпавшие камни в стену ({0}/3).
+Four leaves for the vintage|Четыре листочка для вина
+Watch Adriano add the ivory leaf to his wine.|Посмотрите, как Адриано добавит светлый лист в вино.
+Bring the ivory leaf to Adriano’s vat at Vigna del Mulino.|Отнесите светлый лист к чану Адриано в Винья-дель-Мулино.
+Find the ivory quadrifoglio in Pascolo del Crinale.|Найдите четырёхлистник цвета слоновой кости в Пасколо-дель-Кринале.
+Find a silver leaf for the little saucer.|Найдите серебряный лист для блюдца.
+Bring the silver leaf to the supper saucer.|Отнесите серебряный лист к блюдцу.
+The guests’ gift|Подарок гостей
+The old well|Старый колодец
+Matchbox fair|Ярмарка в спичечном коробке
+Follow the wooded path on the postcard and examine the old well.|Пройдите по лесной тропе с открытки и осмотрите старый колодец.
+No active missions|Нет активных заданий
+Read hints|Подсказки
+Show a hint|Подсказка
+From the treehouse, follow the path down to the rabbit pen.|Спуститесь от домика на дереве по тропе к кроличьему загону.
+Look for Nonno Enzo behind the counter beside the hutches. Walk up to him and press {Interact}.|Дедушка Энцо стоит за прилавком возле клеток. Подойдите и нажмите {Interact}.
+Enzo left a clover where he can watch you try it.|Энцо оставил клевер там, где сможет увидеть, как вы его сорвёте.
+Aim at the sample on Enzo’s counter and press {Harvest} to pick it by hand. Press {Hand} to switch to your hand if needed.|Наведитесь на клевер на прилавке Энцо и нажмите {Harvest}. Чтобы выбрать руку, нажмите {Hand}.
+Look for the low bowl to the right of Enzo’s counter.|Справа от прилавка Энцо стоит неглубокая миска.
+Walk up to the dish, look at it and press {Interact} to empty your basket.|Подойдите к миске, наведитесь на неё и нажмите {Interact}, чтобы опустошить корзину.
+Ada works at the old post desk.|Ада работает за старым почтовым столом.
+On foot, raise Enzo’s clover with {Sight} anywhere on the farm. Follow the bootprints and greet Ada with {Interact}.|В любой точке фермы поднимите клевер Энцо клавишей {Sight}, когда идёте пешком. Следуйте по отпечаткам сапог и поздоровайтесь с Адой клавишей {Interact}.
+‹ Back to missions|‹ К заданиям
+Landmark|Ориентир
+What to do|Что сделать
+More specific|Подробнее
+Hidden achievement|Скрытое достижение
+Earned|Получено
+Locked|Закрыто
+{0} / {1} earned|Получено {0} из {1}
+Achievement earned|Получено достижение
+Feed the rabbits for the first time.|Покормите кроликов в первый раз.
+Meet Ada Bellini at the old post desk.|Познакомьтесь с Адой Беллини у старого почтового стола.
+A promise kept|Сдержанное обещание
+Return to the farm|На ферму
+Search a new field|Начать заново
+Talk to Grandpa at the field counter.|Поговорите с дедушкой у прилавка.
+A promise kept. Explore the farm.|Обещание сдержано. Исследуйте ферму.
+Finish the card in the treehouse.|Закончите открытку в домике на дереве.
+Feed the rabbit beside Grandpa’s counter.|Покормите кролика у дедушкиного прилавка.
+Pick a clover for the rabbits.|Сорвите клевер для кроликов.
+Find the golden quadrifoglio for Lucia.|Найдите золотой четырёхлистник для Лучии.
+Treehouse|Домик на дереве
+Grandpa|Дедушка
+Feeding dish|Кормушка
+The mulberry treehouse|Домик на тутовом дереве
+My sister Lucia gets the keys to her first home tomorrow. I came back to finish her present.|Завтра сестра Лучия получит ключи от своего первого дома. Я вернулся, чтобы закончить её подарок.
+My handwriting, age eight|Мой почерк в восемь лет
+“I owe you one lucky clover.”|«Я должен тебе один счастливый клевер».
+A gold quadrifoglio for Lucia’s card.|Золотой четырёхлистник для открытки Лучии.
+Bring me a red one if you find it in Prato dei Conigli.|Если найдёшь красный в Прато-деи-Конильи, принеси мне.
+Follow the stem to see if all four leaves grow together.|Посмотри на стебель: все четыре листочка должны расти из одной точки.
+Pick the clover on my counter. Look at the dish and press {Interact} to feed the rabbit.|Сорви клевер на прилавке. Наведись на миску и нажми {Interact}, чтобы покормить кролика.
+Look at the rake in the red equipment barn and press {Interact} to buy it.|Наведи прицел на грабли в красном сарае и нажми {Interact}, чтобы купить их.
+Raise my clover with {Sight} wherever you are. Ada’s bootprints will lead you to her.|Где бы ты ни был, подними мой клевер клавишей {Sight}. Следы сапог Ады приведут тебя к ней.
+In Lucia's handwriting|Почерк Лучии
+“Debt settled.”|«Долг уплачен».
+Turn over the photograph on my counter. Lucia left a note on the back.|Переверни фотографию на моём прилавке. Лучия оставила сзади записку.
+Back in the treehouse|Снова в домике на дереве
+Press {Harvest} to place the golden clover in Lucia’s card.|Нажмите {Harvest}, чтобы вложить золотой клевер в открытку Лучии.
+Press {Sight} anywhere on foot. Follow the bootprints to Ada, the postwoman.|Когда идёшь пешком, нажми {Sight} и следуй по отпечаткам сапог. Они приведут тебя к Аде, нашей почтальонке.
+Look at the dish beside the counter and press {Interact} to feed the rabbit.|Наводись на миску у прилавка и нажми {Interact}, чтобы покормить кролика.
+Pick the clover on my counter, then bring it to the feeding dish.|Сорви клевер на моём прилавке и отнеси к миске.
+Look for a red quadrifoglio in Prato dei Conigli. Bring it to my counter.|Поищи красный четырёхлистник в Прато-деи-Конильи и принеси его к моему прилавку.
+
+# Field, machines, upgrades and map
+Rake|Грабли
+Scythe|Коса
+Brush cutter|Мотокоса
+Sickle-bar mower|Сегментная косилка
+Tractor|Трактор
+Combine harvester|Комбайн
+Hand|Рука
+Cart|Тележка
+Technique|Приёмы
+Max|Макс.
+Max level|Максимальный уровень
+Grip|Хват
+Stems per hand pick|Стеблей за один сбор вручную
+Quick Picking|Быстрый сбор
+Time between picks|Время между сборами
+Reach|Досягаемость
+Picking distance|Дальность сбора
+Basket|Корзина
+Stems you can carry|Вместимость корзины
+Field Stride|Шаг по полю
+Walking speed|Скорость ходьбы
+Keen Eye|Острый глаз
+Read the field as you harvest|Следы покоса на карте
+Hauling|Перевозка
+Cart capacity and pushing speed|Вместимость и скорость тележки
+Rake Capacity|Вместимость граблей
+Bonus stems per sweep|Дополнительные стебли за проход
+Scythe Capacity|Вместимость косы
+Bonus stems per swing|Дополнительные стебли за взмах
+Rhythm|Ритм
+Link your swings on the beat|Связывайте взмахи в ритм
+Brush Cutter|Мотокоса
+Cutting speed|Скорость покоса
+Sickle-bar Mower|Сегментная косилка
+Cutting speed and width|Скорость и ширина покоса
+Combine Harvester|Комбайн
+Trailer Capacity|Вместимость прицепа
+Stems per trailer|Стеблей в прицепе
+Unloading|Разгрузка
+Time to empty a trailer|Время разгрузки прицепа
+Untrained|Не изучено
+Two swings|Два взмаха
+Continuous chain|Непрерывная цепочка
+Unaided|Без подсказок
+Last pass|Последний проход
+Patch map|Карта участка
+{0}/s|{0}/с
+{0} s|{0} с
+{0} m|{0} м
+Overview|Обзор
+Radura|Поляна
+Gate|Ворота
+N|С
+{0} / {1} fields open|Открыто полей: {0} из {1}
+{0} stems cut|Скошено стеблей: {0}
+Dark fields · Locked|Тёмные поля закрыты
+Gold · Farm / Ivory · Hutch|Золотой · ферма / светлый · клетки
+Gold line · Last pass|Золотая линия · последний проход
+Keen Eye I · Last pass|Острый глаз I · последний проход
+Open for harvest|Доступно для сбора
+Gate locked|Ворота закрыты
+Next: {0}|Далее: {0}
+Cut in {0}|Покос в зоне: {0}
+{0} / {1} stems|{0} / {1} стеблей
+Gate opened|Ворота открыты
+Ready · {Interact} at the gate|Можно открыть · {Interact} у ворот
+Local harvest target|Цель по сбору на участке
+Meadow cleared|Луг полностью скошен
+Final field · Clear the meadow|Последнее поле · скосите весь луг
+Clear rabbit farm route|Убрать маршрут к ферме
+Guide to rabbit farm|Маршрут к кроличьей ферме
+Clear hutch route|Убрать маршрут к клеткам
+Guide to Grandpa’s dish|Маршрут к миске дедушки
+Clear destination|Убрать маршрут
+Guide to petrol|Маршрут к заправке
+Guide to entrance|Маршрут ко входу
+No room to step down here.|Здесь нет места для спуска.
+{0} quadrifoglio · Kept for {1}.|Четырёхлистник «{0}» · для персонажа «{1}».
+{0} is ready. Open its gate with {Interact}. See the field map in {Journal}.|Поле «{0}» доступно. Откройте ворота клавишей {Interact}. Карта — {Journal}.
+Cart purchased. Press {Cart} to push it.|Тележка куплена. Нажмите {Cart}, чтобы толкать её.
+{0} stems moved from basket to cart.|Стеблей переложено в тележку: {0}.
+{0} equipped.|Выбрано: {0}.
+{0} · Already equipped|{0} · уже выбрано
+Equip {0}|Выбрать: {0}
+Buy {0} {1}|Купить «{0}» за {1}
+{0} {1} · Need {2} more|{0} за {1} · не хватает {2}
+Buy fodder cart {0}|Купить тележку за {0}
+Fodder cart {0} · Need {1} more|Тележка за {0} · не хватает {1}
+{Cart} · Push|{Cart} · Толкать
+Sell {0} for {1} {Cart} · Push|Продать {0} за {1}    {Cart} · Толкать
+Sell {0} for {1}|Продать {0} за {1}
+Take the cart to the rabbit farm {Cart} · Push|Отвезите тележку на кроличью ферму    {Cart} · Толкать
+Take the cart to the rabbit farm|Отвезите тележку на кроличью ферму
+Load {0} into cart {Cart} · Push|Переложить {0} в тележку    {Cart} · Толкать
+Load {0} into cart|Переложить {0} в тележку
+Cart {0}/{1} {Cart} · Push|Тележка {0}/{1}    {Cart} · Толкать
+Feed {0} clovers +{1}|Положить клевер ({0}) · +{1}
+Grandpa’s feeding dish · Bring clover here|Миска дедушки · принесите клевер
+Rabbits’ feeding dish · Bring clover here|Кормушка кроликов · принесите клевер
+Tuck the clover into the card|Вложить клевер в открытку
+Talk to Grandpa|Поговорить с дедушкой
+Talk to Nonno Enzo|Поговорить с Энцо
+Use your hand|Выбрать руку
+Pick Grandpa’s sample|Сорвать клевер с прилавка
+Pick the {0} quadrifoglio|Сорвать четырёхлистник · {0}
+Step down to pick the four-leaf clover|Спуститься за четырёхлистником
+Pick the four-leaf clover by hand|Сорвать четырёхлистник рукой
+Step down and pick the clover|Спуститься и сорвать клевер
+Pick the clover by hand|Сорвать клевер рукой
+Refill from your can|Заправить из канистры
+Tank empty · Get petrol from the pump|Бак пуст · заправьтесь на колонке
+Start engine|Завести двигатель
+Cut while moving|Косить на ходу
+Practice stroke|Тренировочный взмах
+Rake the row|Собрать ряд граблями
+Cut a swath|Скосить полосу
+Pick clover|Собрать клевер
+{0} · {1} stems|{0} · стеблей: {1}
+Grandpa’s feeding dish · $0.01 per stem|Миска дедушки · $0.01 за стебель
+Rabbit farm|Кроличья ферма
+Rabbit farm · Unload at the feeding dish.|Кроличья ферма · выгрузите клевер у кормушки.
+Grandpa’s dish|Миска дедушки
+Grandpa’s dish · Look at the bowl and press {Interact}.|Миска дедушки · наведите прицел и нажмите {Interact}.
+Petrol lane|Заправка
+Petrol lane · Hold {Interact} to refuel.|Заправка · удерживайте {Interact}.
+Arrived at {0}|Вы на месте: {0}
+Farm lanes|Дороги фермы
+ahead|впереди
+ahead right|справа впереди
+right|справа
+back right|справа сзади
+ahead left|слева впереди
+left|слева
+back left|слева сзади
+behind|сзади
+{0} · Here|{0} · здесь
+{0} · {1} · {2} m|{0} · {1} · {2} м
+On beat!|В ритм!
+Feed the rabbits to empty your basket. Upgrade capacity in {Journal}.|Опустошите корзину у кормушки. Увеличьте вместимость через {Journal}.
+Pick up to {0} stems by hand.|Стеблей за один сбор рукой: {0}.
+Your basket now holds {0} stems.|Вместимость корзины: {0} стеблей.
+You can now link two swings.|Теперь два взмаха можно связать в цепочку.
+Keep swinging on beat to continue the chain.|Машите в ритм, чтобы продолжать цепочку.
+{0} upgraded to level {1}/{2}.|{0} · уровень {1}/{2}.
+Picking reach is now {0}.|Дальность сбора теперь {0}.
+{0} trained · {1}|{0} улучшено · {1}
+Grandpa paid {0} for the specimen.|Дедушка заплатил {0} за образец.
+EMPTY|ПУСТО
+RESERVE|РЕЗЕРВ
+Cutting|Покос
+Idle|Холостой ход
+{0} · {1} · {2}/{3} L · Load {4}/{5}|{0} · {1} · {2}/{3} л · груз {4}/{5}
+{0} · {1} · Load {2}/{3}|{0} · {1} · груз {2}/{3}
+{0} · {1} · {2}/{3} L|{0} · {1} · {2}/{3} л
+{0} · {1}|{0} · {1}
+{0} · Full|{0} · полн.
+Unloading {0}|Разгрузка {0}
+Bring the can or its cart to the pump|Поднесите канистру или подкатите тележку к колонке
+Bring a petrol can or a motor tool to fill it|Поднесите канистру или инструмент с двигателем
+can|канистра
+tank|бак
+can {Sprint} + {Interact} for can|канистра    {Sprint} + {Interact} · заправить канистру
+tank {Sprint} + {Interact} for can|бак    {Sprint} + {Interact} · заправить канистру
+CAN FULL|КАНИСТРА ПОЛНА
+TANK FULL|БАК ПОЛОН
+Sell clover to pay for petrol|Продайте клевер, чтобы купить бензин
+Fill {0}|Заправить: {0}
+Petrol can {0}/{1} L|Канистра · {0}/{1} л
+4 L petrol can|Канистра на 4 л
+Can rack installed|Крепление для канистры установлено
+Can rack · Requires the cart and a petrol can|Крепление · нужны тележка и канистра
+cart can rack|крепление для канистры
+Carry petrol can|Взять канистру
+Stow petrol can|Поставить канистру на крепление
+Use {0}|Использовать: {0}
+{0} · Full tank|{0} · полный бак
+Fill the rabbits’ dish +{0}|Наполнить кормушку · +{0}
+Rabbit farm · Load empty|Кроличья ферма · груз пуст
+Bring the trailer tailgate beside the dish|Подведите задний борт прицепа к кормушке
+Bring the unloading spout beside the dish|Подведите разгрузочный жёлоб к кормушке
+Pull the mower beside the dish|Подведите косилку к кормушке
+Transfer mower load to cart|Переложить клевер из косилки в тележку
+Can rack fitted to your cart.|Крепление для канистры установлено на тележке.
+Petrol can purchased. Fill it at the pump.|Канистра куплена. Заправьте её на колонке.
+Requires a cart and a petrol can.|Нужны тележка и канистра.
+Check your balance or owned equipment.|Проверьте баланс и купленное оборудование.
+{0} ready. Hold {Jump} to cut while moving.|{0} готов к работе. Для покоса в движении удерживайте {Jump}.
+{0} ready. Hold {Harvest} to cut while moving.|{0} готов к работе. Для покоса в движении удерживайте {Harvest}.
+Tank empty. Bring petrol from the pump.|Бак пуст. Заправьтесь на колонке.
+Loaded {0} clovers.|Загружено клевера: {0}.
+Cart full.|Тележка заполнена.
+Tank empty. Use the pump or a petrol can.|Бак пуст. Заправьтесь на колонке или из канистры.
+Tank empty. Hold {Refuel} to pour from your can.|Бак пуст. Удерживайте {Refuel}, чтобы залить бензин из канистры.
+Four leaves! Press {Dismount} to step down and pick it by hand.|Четыре листочка! Нажмите {Dismount}, чтобы спуститься и сорвать клевер рукой.
+Four leaves! Press {Hand} and pick it by hand.|Четыре листочка! Нажмите {Hand}, чтобы сорвать клевер рукой.
+Basket full. Use the cart or the rabbits’ dish.|Корзина полна. Переложите клевер в тележку или высыпьте в кормушку.
+Load full. Follow the lane to the rabbit farm.|Груз полон. Езжайте по дороге к кроличьей ферме.
+
+# Post route and keepsakes
+Rabbit|Кролик
+Mulberry|Тутовое дерево
+Apple|Яблоко
+Mill sails|Крылья мельницы
+Setting sun|Закат
+Beside the rabbit pen|Возле кроличьего загона
+Under the mulberry trees|Под тутовыми деревьями
+At the orchard packing bench|У упаковочного стола в саду
+Beside the mill bank|На берегу у мельницы
+Among the meadow hay bales|Среди тюков сена на лугу
+Mailbag stowaway|Пассажир в почтовой сумке
+The fallen mailbag|Упавшая почтовая сумка
+One last letter|Последнее письмо
+Ada's desk|Стол Ады
+Grove mailbag|Почтовая сумка в роще
+Mill mailbox|Ящик у мельницы
+The route is open|Почтовый маршрут открыт
+All errands complete. Packing-bench cache found.|Все поручения выполнены. Тайник под упаковочным столом найден.
+Ask Ada about the old packing bench.|Спросите Аду о старом упаковочном столе.
+Find the old post desk.|Найдите старый почтовый стол.
+Visit Ada for her next errand.|Загляните к Аде за новым поручением.
+Return to Ada at her desk for your reward.|Вернитесь к столу Ады за наградой.
+Bring six ordinary clovers to Ada in your basket ({0}/6).|Принесите Аде шесть обычных стеблей клевера ({0}/6).
+Set the fallen mailbag upright at the entrance to Gelseto.|Поставьте упавшую почтовую сумку на входе в Джельсето.
+Cross the wooden footbridge and post Lorenzo’s letter in the red mailbox by the windmill.|Перейдите деревянный мостик и опустите письмо Лоренцо в красный ящик у мельницы.
+Basket pocket · +4 capacity|Карман корзины · +4 к вместимости
+Postage refund · $0.20|Возврат за доставку · $0.20
+Delivery fee · $0.35|Оплата доставки · $0.35
+Basket pocket fitted · $0.55 earned|Карман пришит · заработано $0.55
+Greet the stranger|Поприветствовать незнакомку
+Ask about the packing bench|Спросить об упаковочном столе
+Finish Ada's errand|Завершить поручение Ады
+Talk to Ada|Поговорить с Адой
+Set the mailbag upright|Поднять почтовую сумку
+Post Ada's letter|Отправить письмо Ады
+Lift the loose brick|Поднять незакреплённый кирпич
+Take the {0} pin|Взять значок «{0}»
+Mailbag upright. Report back to Ada.|Сумка на месте. Вернитесь к Аде.
+Letter posted. Lorenzo is beside the racing car at the mill.|Письмо отправлено. Лоренцо стоит у гоночной машины возле мельницы.
+Found $0.27 under the loose brick.|Под кирпичом найдено $0.27.
+All five post-route pins! Your reward is an extra 25 cm of picking reach.|Все пять почтовых значков собраны! Дальность сбора увеличена на 25 см.
+{0} pin collected · {1}/5 · View the pin album in {Journal}.|Значок «{0}» получен · {1}/5 · Альбом значков — {Journal}.
+Take the loose postcard on my desk. Lucia wrote it.|Возьми открытку с моего стола. Её написала Лучия.
+Look under the loose brick at the old orchard packing bench.|Посмотри под незакреплённым кирпичом у старого упаковочного стола в саду.
+Bring six ordinary clovers for the rabbit in my mailbag. I’ll add a pocket to your basket.|Принеси шесть обычных стеблей клевера для кролика в моей сумке. Я пришью к твоей корзине карман.
+Set my fallen mailbag upright at Gelseto for $0.20. I also need a blue quadrifoglio for my route book.|Подними мою сумку в Джельсето, и я заплачу $0.20. Ещё мне нужен синий четырёхлистник для маршрутной книги.
+I need six ordinary clovers from your basket.|Мне нужно шесть обычных стеблей клевера из твоей корзины.
+Your new pocket holds four extra stems.|В новом кармане поместятся ещё четыре стебля.
+Here’s your $0.20.|Вот твои $0.20.
+Here’s $0.35. The packers hid their change beneath a loose brick under the orchard bench.|Вот $0.35. Упаковщики прятали мелочь под незакреплённым кирпичом под столом в саду.
+An unsigned postcard|Открытка без подписи
+Someone still collects the farm mail.|Кто-то до сих пор забирает почту на ферме.
+Ada's errands {0}/3|Поручения Ады {0}/3
+Stop tracking errand|Прекратить отслеживание
+Track Ada’s errand|Отслеживать поручение Ады
+Carrot fund · $0.27|Фонд морковки · $0.27
+Enamel pins {0}/5|Эмалевые значки {0}/5
+Set complete · +25 cm reach applied|Набор собран · +25 см к дальности
+Complete the set for +25 cm picking reach.|Соберите набор, чтобы увеличить дальность сбора на 25 см.
+Dear Nonno,\nSave me the seat by the window. I miss the sails.\nLove, Lucia|Дорогой дедушка,\nОставь мне место у окна. Я скучаю по крыльям мельницы.\nС любовью, Лучия
+Dear Nonno, Save me the seat by the window. I miss the sails. Love, Lucia|Дорогой дедушка, оставь мне место у окна. Я скучаю по крыльям мельницы. С любовью, Лучия.
+Matteo fed them twice. Don’t tell Nonno. — Lucia|Маттео накормил их дважды. Только не говори дедушке. — Лучия
+Lucia’s postcard|Открытка Лучии
+M + L. Lucia carved the straight ear. I carved the other one.|М + Л. Лучия вырезала прямое ухо, а я — другое.
+One ear bends just like the rabbit on my childhood card.|Одно ухо загнуто, как у кролика на моей детской открытке.
+Poggio del Mulino, before the shutters were painted.|Поджо-дель-Мулино, ещё до того, как покрасили ставни.
+Nonno’s rabbit in the feed bucket, one summer long ago.|Дедушкин кролик в ведре с кормом, много лет назад.
+Esc Leave the table|Esc · Встать из-за стола
+{Cart} Turn over Esc Put back|{Cart} · Перевернуть    Esc · Положить обратно
+{Cart} Turn over {Interact} File in journal|{Cart} · Перевернуть    {Interact} · Вложить в журнал
+{Cart} Turn over {Interact} Keep the rabbit|{Cart} · Перевернуть    {Interact} · Забрать кролика
+{Cart} Turn over {Interact} Return the photograph|{Cart} · Перевернуть    {Interact} · Вернуть фотографию
+
+# Valley residents and discoveries
+Morning|Утро
+After sunset|После заката
+Afternoon|День
+{0} on the farm.|На ферме сейчас: {0}.
+The bright leaf points back to {0}.|Светлый лист указывает на место находки: {0}.
+Adriano’s vintage is complete. Grape-stamped CloverCoin added to your album.|Вино Адриано готово. В альбом добавлена монета клевера с гроздью.
+Set the green leaf in the screw press.|Положи зелёный лист в винтовой пресс.
+Return to the saucer at the next sunset to meet the Folletti.|Вернитесь к блюдцу на следующем закате, чтобы встретить Фоллетти.
+Follow Nino’s lantern to the mulberry beneath the treehouse.|Идите за фонарём Нино к тутовому дереву под домиком.
+Ada carries a sealed envelope addressed to the workshop by the windmill.|У Ады запечатанное письмо для мастерской у мельницы.
+A letter for the mill workshop has yet to arrive.|Письмо для мастерской у мельницы ещё не пришло.
+Speak to Lorenzo beside the racing car at the mill.|Поговорите с Лоренцо у гоночной машины возле мельницы.
+Pick the green quadrifoglio in Poggio del Mulino by hand and bring it to the restorer.|Сорвите рукой зелёный четырёхлистник в Поджо-дель-Мулино и отнесите реставратору.
+Lay the cutting in the screw press at the mill workshop.|Положите лист в винтовой пресс в мастерской.
+Trace the pressed outline onto the white plate beside the press.|Обведите контур высушенного листа на белой пластине у пресса.
+Fit the finished badge to the front wing of the car.|Закрепите готовую эмблему на переднем крыле машины.
+The badge is fitted. Both photographs are in your field notes.|Эмблема установлена. Обе фотографии в полевом журнале.
+The fair trades under the mill after sunset.|Ярмарка открывается под мельницей после заката.
+Show the first CloverCoin to Grandpa at his counter.|Покажите первую монету клевера дедушке у прилавка.
+Return to the little bowl on a later morning.|Вернитесь к блюдцу одним из следующих утр.
+After dark, inspect the big rabbit farm’s shifted supper dish through Grandpa’s clover.|После заката осмотрите сдвинутое блюдце на большой кроличьей ферме через клевер дедушки.
+Give the {0} quadrifoglio to {1}|Передать четырёхлистник «{0}» · {1}
+Adriano is tasting the vintage|Адриано пробует вино
+Meet the dancing vintner|Познакомиться с виноделом
+Give Adriano the ivory quadrifoglio|Передать Адриано светлый четырёхлистник
+Ask where to find the ivory clover|Спросить о светлом клевере
+Turn over Enzo’s photograph|Перевернуть фотографию Энцо
+Read the loose postcard|Прочитать открытку
+Examine the wooden rabbit|Осмотреть деревянного кролика
+Pocket a dew clover|Взять росистый клевер
+Pick the copper-backed clover|Сорвать клевер с медной изнанкой
+Watch the leaves turn in the wind|Следите, как листья поворачиваются на ветру
+Follow the reflection to the bank|Идти за отражением к берегу
+Reach under the bank for moon clover|Достать лунный клевер из-под берега
+Sit with the three Folletti|Сесть с тремя Фоллетти
+Collect the guests’ morning gift|Забрать утренний подарок гостей
+Leave the Folletti a saucer|Оставить блюдце для Фоллетти
+Speak to Nino|Поговорить с Нино
+Examine Nino’s tiny shoes|Осмотреть крошечные башмачки Нино
+Return a fallen stone ({0}/3)|Вернуть выпавший камень ({0}/3)
+Gather the copper clover in the crack|Собрать медный клевер в щели
+Rest until morning|Отдохнуть до утра
+Rest until sunset|Отдохнуть до заката
+Nino’s sketch is in your field notes|Рисунок Нино уже в полевых заметках
+Buy Nino’s drawing · 1 CloverCoin|Купить рисунок Нино · 1 монета
+The hollow postcard is in your field notes|Открытка уже в полевых заметках
+Buy the well postcard · 3 CloverCoins|Купить открытку с колодцем · 3 монеты
+Meet Lorenzo, the restorer|Познакомиться с реставратором Лоренцо
+Ask Lorenzo about the badge|Спросить Лоренцо об эмблеме
+Press the green cutting|Засушить зелёный лист
+Transfer the contour onto the white plate|Перенести контур на белую пластину
+Mount the badge on the front wing|Закрепить эмблему на переднем крыле
+The empty seal socket|Пустое гнездо печати
+Take the brass clover seal|Взять латунную печать с клевером
+Show Grandpa the four-leaf coin|Показать дедушке монету с клевером
+Adriano Vite: Bring me the ivory quadrifoglio from Pascolo del Crinale for this vintage.|Адриано Вите: Принеси для этого вина светлый четырёхлистник из Пасколо-дель-Кринале.
+Watch Adriano add the ivory leaf to the vat.|Посмотрите, как Адриано добавит светлый лист в чан.
+Adriano Vite: Look for the ivory quadrifoglio in Pascolo del Crinale.|Адриано Вите: Ищи светлый четырёхлистник в Пасколо-дель-Кринале.
+Four pale ripples point to a three-leaf stem under the flat stone.|Четыре светлых круга указывают на клевер под плоским камнем.
+A dew clover and your first CloverCoin. Grandpa might recognise it.|Росистый клевер и первая монета клевера. Дедушка может её узнать.
+Return on a later morning for the guests’ gift. The saucer also has a place for a silver leaf.|Вернитесь одним из следующих утр за подарком. На блюдце есть место для серебряного листа.
+Nino points beneath the root.|Нино указывает под корень.
+Nino waits for you on the path to the treehouse.|Нино ждёт вас на тропе к домику на дереве.
+Nino sketches a violet clover on his shoe. A second, longer set of prints leads on.|Нино рисует фиолетовый клевер на башмачке. Дальше ведёт вторая, более длинная цепочка следов.
+The last stone settles. A copper clover peeks out of the crack.|Последний камень встал на место. Из щели выглядывает медный клевер.
+Copper clover tucked into the rare pocket.|Медный клевер убран в карман для редкостей.
+Pick the green quadrifoglio by hand in Poggio del Mulino and bring it here for the racing badge.|Сорви рукой зелёный четырёхлистник в Поджо-дель-Мулино и принеси его для гоночной эмблемы.
+Trace the pressed leaf onto the white plate.|Обведите засушенный лист на белой пластине.
+The outline is on the white plate. Fit it to the near front wing.|Контур перенесён на белую пластину. Закрепите её на ближнем переднем крыле.
+The well seal is yours. Its impression is in your field notes.|Печать из колодца ваша. Её оттиск в полевых заметках.
+Look for the matchbox fair under the mill after sunset.|Поищи ярмарку под мельницей после заката.
+{0} tucked into your basket’s rare pocket.|В кармане для редкостей: {0}.
+Radura del Pozzo postcard filed. Read it in Field notes.|Открытка из Радура-дель-Поццо сохранена в полевых заметках.
+Nino’s sketch filed. Read it in Field notes.|Рисунок Нино сохранён в полевых заметках.
+CloverCoins come from encounters and pressed pages.|Монеты клевера выдают за встречи и страницы гербария.
+Pressed into the journal. A new discovery is recorded.|Образец засушен и вложен в журнал. Находка записана.
+red|красный
+blue|синий
+silver|серебряный
+green|зелёный
+violet|фиолетовый
+ivory|цвета слоновой кости
+gold|золотой
+Red|красный
+Blue|синий
+Silver|серебряный
+Green|зелёный
+Violet|фиолетовый
+Ivory|цвета слоновой кости
+Gold|золотой
+the Folletti|Фоллетти
+Lorenzo the restorer|реставратор Лоренцо
+Nino the folletto|Фоллетти Нино
+your sister Lucia|сестра Лучия
+Dew clover|Росистый клевер
+Copper clover|Медный клевер
+Moon clover|Лунный клевер
+In the morning, follow the beads of light along Prato dei Conigli’s southern hedge.|Утром идите за искрами вдоль южной изгороди Прато-деи-Конильи.
+Below the windmill, watch for a copper underside when the sails turn.|Под мельницей ищите медную изнанку листа, когда крылья вращаются.
+After sunset, look for a pale leaf reflected in the mill brook. Look beneath the bank it points to.|После заката ищите отражение светлого листа в ручье у мельницы. Загляните под берег, на который оно указывает.
+The supper guests|Гости за ужином
+Nino’s footprints|Следы Нино
+The mended wall|Починенная стена
+Dew page|Страница росистого клевера
+Copper page|Страница медного клевера
+Moon page|Страница лунного клевера
+The old well seal|Печать старого колодца
+The dancing vintage|Танец винодела
+
+# Field notes and short labels
+Notes|Заметки
+Rare pocket|Редкие находки
+Field folklore|Предания
+Coin album|Альбом монет
+Mill workshop|Мастерская
+Quadrifogli|Четырёхлистники
+Keepsakes|Памятные вещи
+{0} ×{1}|{0} ×{1}
+Pressed page complete|Страница гербария готова
+Press one specimen to complete this page|Засушите образец для этой страницы
+One reserved for the badge|Один оставлен для эмблемы
+Filed|В журнале
+Press one|Засушить
+Sell one {0}|Продать за {0}
+Release reservation|Снять отметку
+Reserve for the badge|Оставить для эмблемы
+Kept in your pocket until you choose. Sell specimens at Grandpa’s counter or the rabbits’ dish.|Образцы остаются в кармане. Их можно продать у дедушкиного прилавка или у кормушки кроликов.
+Hidden signs on the farm|Тайные знаки фермы
+By the mailbag at Gelseto, look for Nino’s little shoeprints. At the broken mill wall, look for the fallen stones.|У сумки в Джельсето ищите следы башмачков Нино. Возле пролома в стене мельницы ищите выпавшие камни.
+Nino’s sketch|Рисунок Нино
+A space for an illustrated postcard. Look for the matchbox fair under the mill after sunset.|Место для открытки с рисунком. Ищите ярмарку под мельницей после заката.
+A space for an illustrated trail drawing. Look for the matchbox fair under the mill after sunset.|Место для рисунка тропы. Ищите ярмарку под мельницей после заката.
+An empty coin sleeve, embossed with four leaves. {0}|Пустой кармашек с тиснением в виде четырёхлистника. {0}
+CloverCoins {0} · Impressions {1}/{2}|Монет: {0} · Оттиски: {1}/{2}
+Four leaves in relief. The pale one remembers where this coin was earned.|Четыре листа на оттиске. Светлый лист указывает, где была получена монета.
+Origin {0} east / {1} north|Место находки: {0} на восток / {1} на север
+Spin this coin on your finger|Вращать монету на пальце
+Memories from the people you meet will go here.|Здесь будут памятные вещи от тех, кого вы встретите.
+Given by · {0}|От кого · {0}
+Under the base, two initials: M + L. The crooked ear matches the old drawing.|На основании два инициала: М + Л. Кривое ухо — как на старом рисунке.
+An ivory quadrifoglio floats in Adriano’s wine at Vigna del Mulino.|В вине Адриано в Винья-дель-Мулино плавает светлый четырёхлистник.
+Three guests shared one stem. The last one stayed to wash the saucer.|Три гостя поделили один стебель. Последний остался помыть блюдце.
+the post carrier|почтальон
+Delivered|Доставлен
+In your pocket|В кармане
+In the meadow|На лугу
+The windmill commission|Заказ из мастерской
+Brookside racing special, with the commemorative badge on its front wing.\n\nGreen quadrifoglio, photographed where it grew in Poggio del Mulino.|Гоночная машина с памятной эмблемой на переднем крыле.\n\nЗелёный четырёхлистник, снятый там, где он вырос, в Поджо-дель-Мулино.
+In 1923 Ugo Sivocci won the Targa Florio with a four-leaf clover painted on his car. The restorer wants a local leaf for a commemorative plate.|В 1923 году Уго Сивоччи выиграл «Тарга Флорио» с четырёхлистником на машине. Реставратор ищет местный клевер для памятной эмблемы.
+Letter · Cutting · Press · Trace · Mount|Письмо · Лист · Пресс · Контур · Установка
+Behind the farmhouse, take the wooded path to the old well.|За домом идите по лесной тропе к старому колодцу.
+Look for Nino’s little shoes by the fallen mailbag at Gelseto.|Ищите башмачки Нино у упавшей сумки в Джельсето.
+{0}/{1} L|{0}/{1} л
+Unloading hopper {0}|Разгрузка бункера {0}
+Unloading trailer {0}|Разгрузка прицепа {0}
+Unloading mower {0}|Разгрузка косилки {0}
+Fill tank · {Sprint} + {Interact} for can|Заправить бак · {Sprint} + {Interact} для канистры
+TANK FULL · {Sprint} + {Interact} for can|БАК ПОЛОН · {Sprint} + {Interact} для канистры
+{0} stem · +{1}|Стеблей: {0} · +{1}
+{0} stems · +{1}|Стеблей: {0} · +{1}
+Piana delle Mele|Пьяна-делле-Меле
+Prato Lungo|Прато-Лунго
+Cipressi della Vigna|Чипресси-делла-Винья
+Poggio del Gelseto|Поджо-дель-Джельсето
+Vigna sul Poggio|Винья-суль-Поджо
+{0} clover · +{1}|Клевера: {0} · +{1}
+{0} clovers · +{1}|Клевера: {0} · +{1}
+{0} → {1}|{0} → {1}
+Frutteto Antico|Фруттето-Антико
+Frutteto|Фруттето
+Gelsi|Джельси
+Mulino|Мулино
+Piana|Пьяна
+Crinale|Кринале
+Prato|Прато
+Open|Открыто
+Open {0}|Открыть «{0}»
+{0} locked · Harvest in {1}: {2}/{3}|«{0}» закрыто · сбор в поле «{1}»: {2}/{3}
+L Shift|Лев. Shift
+R Shift|Прав. Shift
+After dark, inspect the shifted supper dish at the big rabbit farm.|После заката осмотрите сдвинутое блюдце на большой кроличьей ферме.
+
+# Powered equipment and Enzo’s harvest goal
+Travel speed|Скорость передвижения
+Speed while cutting|Ход при покосе
+Walking speed with the brush cutter|Скорость ходьбы с мотокосой
+Walking speed while cutting clover|Скорость ходьбы во время покоса
+Driving speed between fields|Скорость движения между полями
+Driving speed while cutting clover|Скорость машины во время покоса
+Harvest rate|Темп сбора
+Stems collected per second|Стеблей в секунду
+Stems per second and cutting width|Стеблей в секунду и ширина покоса
+{0} m/s|{0} м/с
+The valley harvest|Урожай долины
+Ask about the harvest|О сборе клевера
+{0} / {1} clovers gathered|Собрано клевера: {0} / {1}
+Total map harvest · {0}%|Урожай карты · {0}%
+{0} / {1} clovers gathered. Total map harvest · {2}%.|Собрано клевера: {0} / {1}. Урожай карты · {2}%.
+You met my harvest target. {0}|Ты достиг моей цели по сбору. {0}
+Complete|Выполнено
+Turn over|Перевернуть
+Put back|Положить обратно
+Leave the table|Встать из-за стола
+File in journal|Вложить в журнал
+Keep the rabbit|Забрать кролика
+Return the photograph|Вернуть фотографию
+Follow Ada’s bootprints to the old post desk.|Идите по следам Ады к старому почтовому столу.
+Bring the violet leaf to Nino at Gelseto.|Отнесите фиолетовый лист Нино в Джельсето.
+I hear you’ve met Ada. She always has a letter or two tucked away for someone.|Слышал, ты уже познакомился с Адой. У неё всегда припасено для кого-нибудь письмецо.
+
+# Field Journal cards and selected details
+Active missions|Активные задания
+{0} active|Активных: {0}
+Folklore|Предания
+Dew|Роса
+Copper|Медь
+Moon|Луна
+Red quadrifoglio|Красный четырёхлистник
+Blue quadrifoglio|Синий четырёхлистник
+Silver quadrifoglio|Серебряный четырёхлистник
+Green quadrifoglio|Зелёный четырёхлистник
+Violet quadrifoglio|Фиолетовый четырёхлистник
+Ivory quadrifoglio|Молочный четырёхлистник
+Gold quadrifoglio|Золотой четырёхлистник
+Letter|Письмо
+Green leaf|Зелёный лист
+Press|Пресс
+Trace|Контур
+Mount|Установка
+Specimens · {0}|Образцы · {0}
+Sell · {0}|Продать · {0}
+Sell at Enzo’s counter or the dish.|Продажа у прилавка Энцо или у кормушки.
+Undiscovered|Ещё не найдено
+Hide clue|Скрыть подсказку
+Read clue|Читать подсказку
+{0} / {1} impressions|Оттиски: {0} / {1}
+Undiscovered impression|Неизвестный оттиск
+CloverCoins · {0}|Клеверные монеты · {0}
+Origin · {0} east / {1} north|Место находки · {0} вост. / {1} сев.
+Spin coin|Крутить монету
+{0} / 5 steps|Этапы: {0} / 5
+Press the green leaf|Засушить зелёный лист
+{0} / {1} delivered|Доставлено: {0} / {1}
+{0} / {1} collected|Собрано: {0} / {1}
+Undiscovered keepsake|Неизвестный сувенир
+Hide note|Скрыть записку
+Read note|Читать записку
+Ada’s errands|Поручения Ады
+{0} / {1} done|Выполнено: {0} / {1}
+Enamel pins|Эмалевые значки
+Collected|Собрано
+Track errand|Отслеживать поручение
+Ivory leaf|молочный
+The Rabbits’ Supper|Кроличий ужин

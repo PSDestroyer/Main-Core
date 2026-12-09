@@ -47,40 +47,44 @@ namespace Quadrifoglio
             public readonly string Speaker, Words;
             public readonly float Duration;
             public Line(string speaker,string words,float duration) { Speaker=speaker; Words=words; Duration=duration; }
+            public Line(float duration):this("","",duration){}
         }
         static readonly Line[] Opening = {
-            new("The mulberry treehouse", "Tomorrow my sister Lucia gets the keys to her first home. I came back for her present.", 6),
-            new("The biscuit tin", "We kept everything here. Two marbles, a bent penny, and a card I never finished.", 6),
-            new("My handwriting, age eight", "“I owe you one lucky clover.” Even saved a space for it.", 5),
-            new("Down by the rabbit pen", "Nonno Enzo still has the rabbits. One of them has his bucket.", 5)
+            new("The mulberry treehouse", "My sister Lucia gets the keys to her first home tomorrow. I came back to finish her present.", 5.5f),
+            new(1.4f),
+            new("My handwriting, age eight", "“I owe you one lucky clover.”", 3.2f),
+            new(1.3f)
         };
         static readonly Line[] Lesson = {
-            new("Nonno Enzo", "Matteo, you drew that when you were eight. Terrible rabbit. Looks just like mine.", 6),
-            new("Nonno Enzo", "For her new place, is it? Gold for Lucia. If you see a red one in Prato dei Conigli, bring it to me. The rabbits like the three-leaf ones.", 7),
-            new("Nonno Enzo", "Follow the stem. See these two? They look like one until you part them.", 6),
-            new("Nonno Enzo", "Your turn. Pick the one I left on the counter. There’s a dish beside my counter. Look at it and press E. I pay a penny a stem.", 8)
+            new("Nonno Enzo", "A gold quadrifoglio for Lucia’s card.", 3),
+            new("Nonno Enzo", "Bring me a red one if you find it in Prato dei Conigli.", 4),
+            new("Nonno Enzo", "Follow the stem to see if all four leaves grow together.", 4),
+            new("Nonno Enzo", "Pick the clover on my counter. Look at the dish and press {Interact} to feed the rabbit.", 5.4f)
         };
         static readonly Line[] Supper = {
-            new("Nonno Enzo", "There's your first pay. Now watch the bucket.", 4),
-            new("Nonno Enzo", "Wouldn't budge all morning. One whiff of supper and he's out.", 5),
-            new("Nonno Enzo", "Staying a while? There's a rake in the red equipment barn. Aim at it and press E to buy it. Tab opens your skills.", 7),
-            new("Nonno Enzo", "Take my pressed clover. Raise it with V by the fallen mailbag at Gelseto. Someone walks that lane most mornings. See if you can follow their prints.", 6)
+            new(1.65f),
+            new(1.4f),
+            new("Nonno Enzo", "Look at the rake in the red equipment barn and press {Interact} to buy it.", 4.8f),
+            new("Nonno Enzo", "Raise my clover with {Sight} wherever you are. Ada’s bootprints will lead you to her.", 5.6f)
         };
         static readonly Line[] Ending = {
-            new("Back in the treehouse", "Four leaves. Right where I said they'd go.", 4),
-            new("For Lucia", "It only took me a few summers.", 3),
-            new("The next morning", "She hadn't unpacked the plates. She'd found two mugs, though.", 5),
-            new("On her fridge", "Under my old promise, she'd written two words.", 4),
+            new(2.2f),
+            new(1.25f),
+            new(1.6f),
+            new(1.1f),
             new("In Lucia's handwriting", "“Debt settled.”", 4)
         };
         static readonly Line[] Photograph = {
-            new("Nonno Enzo", "Just the red of the old hutch. Here, turn this photograph over. I only found her note last winter.", 5.2f)
+            new("Nonno Enzo", "Turn over the photograph on my counter. Lucia left a note on the back.", 4.8f)
         };
         Line[] Lines => Film switch { StoryFilm.Homecoming=>Opening, StoryFilm.Grandpa=>Lesson, StoryFilm.Supper=>Supper, StoryFilm.FamilyPhoto=>Photograph, _=>Ending };
         public bool AutoAdvance {get;set;}=true;
-        public string Speaker => Lines[shot].Speaker;
+        public string Speaker => WaitingForCard?"Back in the treehouse":Lines[shot].Speaker;
         public bool WaitingForCard=>Film==StoryFilm.Housewarming && shot==0 && !game.Field.Delivered(CloverField.Gift.Gold);
-        public string Caption => WaitingForCard?"There’s still a space in the card. Click to lay the golden clover here.":Lines[shot].Words;
+        public string Caption => WaitingForCard?"Press {Harvest} to place the golden clover in Lucia’s card.":
+            Film==StoryFilm.Supper && shot==Supper.Length-1 && game.Post.Discovered
+                ?"I hear you’ve met Ada. She always has a letter or two tucked away for someone."
+                :Lines[shot].Words;
         public Vector3 Spawn => set.Spawn;
 
         public PromiseStory(FieldSession game,Farmyard yard,Camera camera,Transform player,
@@ -109,7 +113,10 @@ namespace Quadrifoglio
         {
             elapsed=0f;
             if(Film is StoryFilm.Grandpa or StoryFilm.Supper or StoryFilm.FamilyPhoto)
-                yard.GrandpaMouth.BeginLine(Caption,Lines[shot].Duration);
+            {
+                if (Caption.Length>0) yard.GrandpaMouth.BeginLine(Caption,Lines[shot].Duration);
+                else yard.GrandpaMouth.Stop();
+            }
             if (Film==StoryFilm.Homecoming && shot==1) Sound(tin);
             if (Film==StoryFilm.Grandpa && shot==0) Sound(paper);
             if (Film==StoryFilm.Supper && shot==1) Sound(bucket);
@@ -138,7 +145,7 @@ namespace Quadrifoglio
             Pose(t);
             yard.GrandpaMouth.Present(elapsed);
             if (skip) { if(Film==StoryFilm.Supper) game.Sale.Finish(); Finish(); return; }
-            if (!(AutoAdvance && t>=1) && !(next && elapsed>.15f)) return;
+            if (!((AutoAdvance || Caption.Length==0) && t>=1) && !(next && elapsed>.15f)) return;
             if (Film==StoryFilm.Supper && shot==0) game.Sale.Finish();
             Pose(1);
             if (shot+1==Lines.Length) Finish();
@@ -281,6 +288,7 @@ namespace Quadrifoglio
                     CameraAt(set.MangerPosition+new Vector3(1.23f-.12f*t,1.24f,-2.23f),set.MangerPosition+new Vector3(-.25f,.60f,.76f),47);
                 }
                 if (shot==2) CameraAt(yard.Tools.CounterShotPoint(new(1.18f,.86f,-4.14f)),yard.Tools.CounterShotPoint(new(-.07f,.55f,.01f)),47);
+                if (shot==3) CameraAt(new(1.05f+.12f*t,1.81f,7.88f),new(1,1.87f,9.55f),39);
             }
             else if(Film==StoryFilm.FamilyPhoto){
                 photoGesture.Pose(progress);

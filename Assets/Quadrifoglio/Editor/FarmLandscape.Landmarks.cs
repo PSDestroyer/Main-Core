@@ -13,7 +13,7 @@ namespace Quadrifoglio.Editor
         Transform Disc(Transform root,string name,Vector3 p,float radius,float height,string finish){
             return Part(root,name,p,new(2*radius,height*.5f,2*radius),finish,PrimitiveType.Cylinder);
         }
-        Transform MountMesh(Transform root,string name,Vector3 at,Mesh mesh,Material finish){
+        static Transform MountMesh(Transform root,string name,Vector3 at,Mesh mesh,Material finish){
             var t=Group(root,name,at);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;

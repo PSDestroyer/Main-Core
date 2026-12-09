@@ -23,7 +23,7 @@ namespace Quadrifoglio
             stepEye=eyes.transform.localPosition;
             stepLook=eyes.transform.rotation;
             stepFov=eyes.fieldOfView;
-            stepDuration=Ledger.Equipped==FieldTool.Tractor?.86f:stepFromRig?.56f:.32f;
+            stepDuration=Power.CabVehicle?.86f:stepFromRig?.56f:.32f;
             stepElapsed=0;
             pickOnLanding=false;
             if(stepFromRig){
@@ -41,7 +41,7 @@ namespace Quadrifoglio
         {
             // Follow the running board on the flower's side, then walk clear of the cutter.
             float side=stepFlower && Vector3.Dot(stepFlower.position-stepStart,player.right)<0 ? -1 : 1;
-            float clearance=Ledger.Equipped==FieldTool.Tractor?1.6f:1.05f;
+            float clearance=Ledger.Equipped==FieldTool.Combine?2.05f:Ledger.Equipped==FieldTool.Tractor?1.6f:1.05f;
             Vector3? freeBoard=null;
             for(int i=0;i<2;i++,side=-side){
                 Vector3 outwards=player.right*side;
@@ -99,7 +99,7 @@ namespace Quadrifoglio
                 finish=Quaternion.LookRotation(flower-eyes.transform.position);
             }
             eyes.transform.rotation=Quaternion.Slerp(stepLook,finish,ease);
-            eyes.fieldOfView=Mathf.Lerp(stepFov,67,ease);
+            eyes.fieldOfView=Mathf.Lerp(stepFov,WalkingFov,ease);
             if(t<1)return;
             if(!stepFromRig){
                 Ledger.Equip(FieldTool.Hand);
