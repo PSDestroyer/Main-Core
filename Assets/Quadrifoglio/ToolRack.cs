@@ -90,6 +90,13 @@ namespace Quadrifoglio
             if(standLifted)ShowStand(true);
             lifting=tool;liftStarted=Time.time;standLifted=true;ShowStand(false);
         }
+        internal Vector3 CounterShotPoint(Vector3 offset)
+        {
+            var rake=displays[FieldTool.Rake];
+            var middle=(rake.position+displays[FieldTool.Scythe].position)*.5f;
+            return middle+rake.rotation*offset;
+        }
+
         public void Display(FieldTool tool, Transform parent, Vector3 position)
         {
             var model = Model(tool, parent);

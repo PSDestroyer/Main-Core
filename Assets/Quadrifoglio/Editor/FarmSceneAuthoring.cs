@@ -35,6 +35,7 @@ namespace Quadrifoglio.Editor
             FarmLandscape.PostalWalks(session.GetComponent<Farmyard>());
             CloverKeepsakes(session);
             session.GetComponent<Farmyard>().FinishVehicleCoachwork();
+            FitHeadlamps(session);
             FarmLandscape.VillageTrades(session.GetComponent<Farmyard>());
             FarmLandscape.TuscanBarn(session.GetComponent<Farmyard>());
             FarmLandscape.TuscanHouse(session.GetComponent<Farmyard>());
@@ -43,10 +44,45 @@ namespace Quadrifoglio.Editor
             FarmCountryside.Plant(session.GetComponent<Farmyard>(),folder);
             FarmLandscape.TuscanValley(session.GetComponent<Farmyard>());
             FarmLandscape.FinishFarmStops(session.GetComponent<Farmyard>());
+            FarmLandscape.ArrangeBarnShop(session.GetComponent<Farmyard>());
+            FarmSolids.Apply(session.GetComponent<Farmyard>());
             StoreArt(session,library);
             EditorSceneManager.MarkSceneDirty(scene);
             if(!EditorSceneManager.SaveScene(scene))throw new IOException("Could not save the farm scene.");
             FrameFarm();
+        }
+
+        internal static void FitHeadlamps(FieldSession session)
+        {
+            const string path="Assets/Quadrifoglio/Headlamp haze.mat";
+            var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(!material){
+                material=new Material(Shader.Find("Quadrifoglio/Headlamp haze"));
+                AssetDatabase.CreateAsset(material,path);
+            }
+            foreach(var lens in session.GetComponentsInChildren<MeshRenderer>(true)){
+                bool tractor=lens.name=="Milk glass headlamp";
+                if(!tractor && lens.name!="Lamp glass")continue;
+                var vehicle=lens.transform.parent;
+                bool right=lens.transform.localPosition.x>0;
+                string name=right?"Right headlight":"Left headlight";
+                if(vehicle.Find(name))continue;
+                var lamp=new GameObject(name).AddComponent<Light>();
+                lamp.transform.SetParent(vehicle,false);
+                float facing=tractor?1:-1;
+                lamp.transform.position=lens.bounds.center+vehicle.forward*facing*(tractor?.046f:.025f);
+                lamp.transform.localRotation=Quaternion.Euler(tractor?4:5,(tractor?0:180)+(right?1:-1)*facing*4,0);
+                lamp.type=LightType.Spot;lamp.lightmapBakeType=LightmapBakeType.Realtime;
+                lamp.color=new Color(1f,.83f,.62f);lamp.range=tractor?19:14;
+                lamp.intensity=tractor?64:38;lamp.spotAngle=tractor?34:38;lamp.innerSpotAngle=lamp.spotAngle*.60f;
+                lamp.shadows=LightShadows.Soft;lamp.shadowNearPlane=.065f;lamp.enabled=false;
+                var volume=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(volume.GetComponent<Collider>());
+                volume.name="Light in the air";volume.transform.SetParent(lamp.transform,false);
+                var beam=volume.GetComponent<MeshRenderer>();beam.sharedMaterial=material;
+                beam.shadowCastingMode=ShadowCastingMode.Off;beam.receiveShadows=false;beam.enabled=false;
+                lamp.gameObject.AddComponent<VehicleHeadlamp>().SetLenses(beam,lens);
+            }
         }
 
         internal static void CloverKeepsakes(FieldSession session){

@@ -223,10 +223,11 @@ namespace Quadrifoglio
                 Register(i==0?LoreSite.Drawing:LoreSite.Postcard,slip,new(.43f,.4f,.4f));
             }
         }
+        internal static readonly int FarmNightfall=Shader.PropertyToID("_FarmNightfall");
         internal void Present(ValleyLore lore,float time,float spin,Vector3 origin)
         {
-            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.71f,Mathf.Repeat(time,240)/240f))*
-                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.94f,1,Mathf.Repeat(time,240)/240f)));
+            float night=lore.Nightfall;
+            Shader.SetGlobalFloat(FarmNightfall,night);
             if(sun){sun.intensity=Mathf.Lerp(sunlight,.51f,night);sun.color=Color.Lerp(daylightColour,new(.58f,.70f,1f),night);}
             RenderSettings.fogColor=Color.Lerp(dayFog,new(.29f,.34f,.48f),night);
             RenderSettings.ambientSkyColor=Color.Lerp(dayAmbient,new(.38f,.44f,.67f),night);

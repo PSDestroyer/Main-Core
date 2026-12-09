@@ -33,6 +33,8 @@ namespace Quadrifoglio
         const float Day=240f;
         internal int DayNumber=>Mathf.FloorToInt(clock/Day);
         float Phase=>Mathf.Repeat(clock,Day)/Day;
+        internal float Nightfall=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.71f,Phase))*
+            (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.94f,1,Phase)));
         internal bool Morning=>Phase<.32f;
         internal bool Night=>Phase>=.64f;
         internal string TimeName=>Morning?"Morning":Night?"After sunset":"Afternoon";
@@ -216,6 +218,6 @@ namespace Quadrifoglio
         }
         internal void SellRare(Variety v){if(AtBuyer && Available(v)>0 && Finds.Sell(v,game.Ledger))game.RarePayment(FieldFinds.Values[(int)v]);}
         internal void PressRare(Variety v){if(Available(v)>0 && Finds.Press(v,game.PlayerPosition)){game.PaperRustle();tell("Pressed into the journal. A new discovery is recorded.");}}
-        internal void Dispose(){props.Dispose();}
+        internal void Dispose(){Shader.SetGlobalFloat(LoreProps.FarmNightfall,0);props.Dispose();}
     }
 }

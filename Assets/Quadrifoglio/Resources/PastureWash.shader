@@ -15,6 +15,9 @@ Shader "Quadrifoglio/Pasture wash"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -22,6 +25,7 @@ Shader "Quadrifoglio/Pasture wash"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_Lanes); SAMPLER(sampler_Lanes);
             float4 _LaneBounds;
+            #include "FieldLocalLighting.hlsl"
             struct Varyings {float4 pos:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;};
             Varyings Vert(float4 v:POSITION,float3 n:NORMAL){
                 Varyings o;o.normal=TransformObjectToWorldNormal(n);o.world=TransformObjectToWorld(v.xyz);o.pos=TransformWorldToHClip(o.world);
@@ -69,6 +73,8 @@ Shader "Quadrifoglio/Pasture wash"
                 half3 light=half3(.55,.63,.72)+sun.color*.52*lerp(.25,1.,sun.shadowAttenuation);
                 // Keep the flat pasture colour continuous across the feet of the slopes.
                 light*=1+.56*(dot(normalize(i.normal),sun.direction)-sun.direction.y);
+                light*=lerp(half3(1,1,1),half3(.30,.36,.49),_FarmNightfall);
+                light+=FieldLocalLighting(i.world,normalize(i.normal),i.pos);
                 half fog=ComputeFogFactorZ0ToFar(max(0.,-TransformWorldToView(i.world).z-_ProjectionParams.y));
                 return half4(MixFog(hue*light*(.93+.24*pigment),fog),1);
             }

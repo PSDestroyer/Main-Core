@@ -20,7 +20,7 @@ namespace Quadrifoglio
         Camera eyes;
         Renderer[] parts;
         Vector3 previousPosition;
-        float phase, stride, direction = 1, seated;
+        float phase, stride, direction = 1, seated, airborne;
         bool visible = true;
 
         void Awake()
@@ -56,7 +56,8 @@ namespace Quadrifoglio
             if (!show || dt <= 0) return;
             bool driving = session.Power.Mounted && session.Ledger.Equipped == FieldTool.Tractor;
             float speed = delta.magnitude / dt;
-            bool walking = !session.Power.Mounted && speed > .08f && speed < 12f;
+            airborne = Mathf.MoveTowards(airborne, !session.Power.Mounted && !player.isGrounded ? 1 : 0, dt * 8);
+            bool walking = player.isGrounded && !session.Power.Mounted && speed > .08f && speed < 12f;
             stride = Mathf.MoveTowards(stride, walking ? Mathf.Clamp01(speed / 3.1f) : 0, dt * 5);
             if (walking)
             {
@@ -92,9 +93,9 @@ namespace Quadrifoglio
             {
                 float swing = (i == 0 ? wave : -wave) * direction;
                 float bend = Mathf.Max(0, -swing);
-                hips[i].localRotation = Quaternion.Euler(Mathf.Lerp(-29 * swing, -82, seated),0,0);
-                knees[i].localRotation = Quaternion.Euler(Mathf.Lerp(26 * bend, 82, seated),0,0);
-                ankles[i].localRotation = Quaternion.Euler(Mathf.Lerp(10 * swing - 12 * bend, 0, seated),0,0);
+                hips[i].localRotation = Quaternion.Euler(Mathf.Lerp(-29 * swing - 15 * airborne, -82, seated),0,0);
+                knees[i].localRotation = Quaternion.Euler(Mathf.Lerp(26 * bend + 31 * airborne, 82, seated),0,0);
+                ankles[i].localRotation = Quaternion.Euler(Mathf.Lerp(10 * swing - 12 * bend - 10 * airborne, 0, seated),0,0);
                 shoulders[i].localRotation = Quaternion.Euler(Mathf.Lerp(18 * swing, -50, seated),0,0);
                 elbows[i].localRotation = Quaternion.Euler(-7 * stride,0,0);
                 wrists[i].localRotation = Quaternion.identity;

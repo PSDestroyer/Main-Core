@@ -36,8 +36,12 @@ Shader "Quadrifoglio/Meadow Brush"
             #pragma multi_compile_instancing
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include "FieldLocalLighting.hlsl"
             struct Varyings {float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; half3 tint:TEXCOORD2; half fog:TEXCOORD3;};
             Varyings Vert(Attributes i)
             {
@@ -57,6 +61,8 @@ Shader "Quadrifoglio/Meadow Brush"
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half n=saturate(dot(normalize(i.normal),sun.direction)*.65+.35);
                 half3 light=half3(.44,.52,.68)+sun.color*(.22+.67*n)*lerp(.36,1.0,sun.shadowAttenuation);
+                light*=lerp(half3(1,1,1),half3(.30,.36,.49),_FarmNightfall);
+                light+=FieldLocalLighting(i.world,normalize(i.normal),i.pos);
                 float2 uv=float2(i.world.x*.42+i.world.z*.3,i.world.y*.63+i.world.z*.12);
                 half paint=SAMPLE_TEXTURE2D(_Wash,sampler_Wash,uv).g;
                 return half4(MixFog(i.tint*light*(.84+.55*paint),i.fog),1);

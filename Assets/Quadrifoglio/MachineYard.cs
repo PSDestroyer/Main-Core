@@ -300,7 +300,7 @@ namespace Quadrifoglio
         public FarmStation Hit(Transform hit){
             while(hit && hit!=root){if(offers.TryGetValue(hit,out var station))return station;hit=hit.parent;}return FarmStation.None;}
         public void Mount(FieldTool t,bool mounted){
-            foreach(var c in Rig(t).GetComponentsInChildren<Collider>())c.enabled=!mounted && !c.transform.IsChildOf(cutters[(int)t]);
+            foreach(var c in Rig(t).GetComponentsInChildren<Collider>())c.enabled=!mounted && (!c.isTrigger || !c.transform.IsChildOf(cutters[(int)t]));
             lastRigPosition=Rig(t).position;
         }
         public void ShowRack(bool owned,bool canOnRack){

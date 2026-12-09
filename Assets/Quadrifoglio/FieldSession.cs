@@ -78,6 +78,7 @@ namespace Quadrifoglio
         bool CartAtSale => Ledger.OwnsCart && yard.Cart.AtFarmer(NearbyDish.position);
         int SaleCount => Ledger.Stems + (CartAtSale ? Ledger.CartLoad : 0);
         const float PurchaseReach = 3f;
+        const float Gravity = 18f, JumpHeight = .68f;
         float pumpGlance,trailerGlance,driverLookYaw;
         float pitch = 6, verticalSpeed, noticeUntil;
         string notice;
@@ -271,9 +272,20 @@ namespace Quadrifoglio
             yard.Cart.HaulFactor=haul;yard.Cart.Capacity=Ledger.CartCapacity;
             var speed=Power.Mounted ? Power.DriveSpeed : PushingCart ? 2.9f*haul :
                 (keys.leftShiftKey.isPressed?5.6f:3.6f)*Ledger.Size(Upgrade.Stride)/100f;
-            verticalSpeed = motor.isGrounded ? -2 : verticalSpeed - 18*Time.deltaTime;
-            if(tractor)Power.DriveTractor(direction.y,steer,verticalSpeed,Time.deltaTime);
-            else motor.Move((player.TransformDirection(new Vector3(direction.x,0,direction.y))*speed + Vector3.up*verticalSpeed)*Time.deltaTime);
+            float dt=Time.deltaTime;
+            bool grounded=motor.isGrounded;
+            bool jump=grounded && !Power.Mounted && !PushingCart && keys.spaceKey.wasPressedThisFrame;
+            if(Power.Mounted)verticalSpeed=Mathf.Min(0,verticalSpeed);
+            if(grounded)verticalSpeed=jump?Mathf.Sqrt(2*Gravity*JumpHeight):-2f;
+            float startSpeed=verticalSpeed;
+            if(jump || !grounded)verticalSpeed-=Gravity*dt;
+            float fallSpeed=(startSpeed+verticalSpeed)*.5f;
+            if(tractor)Power.DriveTractor(direction.y,steer,fallSpeed,dt);
+            else{
+                var travel=player.TransformDirection(new Vector3(direction.x,0,direction.y))*speed;
+                var contact=motor.Move((travel+Vector3.up*fallSpeed)*dt);
+                if((contact&CollisionFlags.Above)!=0 && verticalSpeed>0)verticalSpeed=0;
+            }
             yard.Cart.Follow(player,Time.deltaTime);
             Lore.Tick(Time.deltaTime);
             UpdateAim();

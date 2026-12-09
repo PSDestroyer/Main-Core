@@ -146,6 +146,7 @@ namespace Quadrifoglio
                 game.Power.Mounted?"W/S  Drive     A/D  Steer     Hold click  Cut     Q  Ignition     G  Step down":
                 game.Power.Powered?"WASD  Move     Hold click  Cut     Q  Ignition     1  Hand":
                 game.PushingCart?"WASD  Push cart     F  Park":"WASD  Move     Shift  Run";
+            if(!game.Power.Mounted && !game.PushingCart)controls+="     Space  Jump";
             if(ledger.Equipped==FieldTool.Tractor)controls+="   RMB  Look back";
             if(game.Power.CanPour)controls+="     Hold R  Pour can";
             if(game.Lore.HasLens && !game.Power.Powered && !game.PushingCart)controls+="     V  Sight clover";

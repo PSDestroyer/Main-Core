@@ -280,7 +280,7 @@ namespace Quadrifoglio
                     set.Rabbit.rotation=Quaternion.Euler(8*Mathf.Sin(hop*2*Mathf.PI),-19*Mathf.Sin(hop*Mathf.PI),0);
                     CameraAt(set.MangerPosition+new Vector3(1.23f-.12f*t,1.24f,-2.23f),set.MangerPosition+new Vector3(-.25f,.60f,.76f),47);
                 }
-                if (shot==2) CameraAt(yard.ToolCounter+new Vector3(1.25f,1.78f,-3.65f),yard.ToolCounter+new Vector3(0,1.47f,.5f),47);
+                if (shot==2) CameraAt(yard.Tools.CounterShotPoint(new(1.18f,.86f,-4.14f)),yard.Tools.CounterShotPoint(new(-.07f,.55f,.01f)),47);
             }
             else if(Film==StoryFilm.FamilyPhoto){
                 photoGesture.Pose(progress);

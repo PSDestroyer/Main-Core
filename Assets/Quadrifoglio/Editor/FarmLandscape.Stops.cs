@@ -178,6 +178,59 @@ namespace Quadrifoglio.Editor
             text.text=words;text.fontSize=60;text.characterSize=.0132f;text.anchor=TextAnchor.MiddleCenter;text.color=new Color32(56,56,46,255);
         }
 
+        internal static void ArrangeBarnShop(Farmyard farm)
+        {
+            var hall=farm.transform.Find("Equipment barn");
+            var floor=hall.Find("Threshing floor");
+            var centre=new Vector3(floor.position.x,0,floor.position.z);
+            if(hall.Find("Hand tool counter"))return;
+
+            // Gather the loose parts while they still share the original counter's frame.
+            var joinery=hall.Find("Implement maker's stall");
+            var counter=Group(hall,"Hand tool counter",joinery.localPosition);
+            foreach(var t in hall.Cast<Transform>().ToArray()){
+                if(t==joinery || t.name is "Tool stall" or "Backboard" or "Display panel" or "Display peg"
+                    or "Rake" or "Scythe" or "Fodder cart" or "Cart price sign" || t.GetComponent<TextMesh>() &&
+                    (t.name.StartsWith("RAKE ") || t.name.StartsWith("SCYTHE ") || t.name.StartsWith("CART ")
+                    || t.name.StartsWith("Row ") || t.name.StartsWith("Swath ")))
+                    t.SetParent(counter,true);
+            }
+            counter.SetPositionAndRotation(centre+new Vector3(-7.65f,0,-1.45f),Quaternion.Euler(0,-90,0));
+
+            void Park(string name,float x,float z,float yaw){
+                hall.Find(name).SetPositionAndRotation(centre+new Vector3(x,0,z),Quaternion.Euler(0,yaw,0));
+            }
+            // Face the three adjacent trestles toward the customer aisle.
+            Park("Brush cutter display",7.75f,-2.85f,90);
+            Park("Fuel can for sale",7.75f,-1.39f,90);
+            Park("Can carrier for sale",7.75f,-.36f,90);
+            Park("Sickle-bar mower",5.90f,2.42f,180);
+            Park("Tractor and silage trailer",0,.97f,180);
+
+            // Short painted corners identify the two parking places even when the rigs are out.
+            var marks=Group(hall,"Painted parking corners",hall.InverseTransformPoint(centre));
+            var linen=farm.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials)
+                .First(m=>m && m.name=="Gouache / Linen");
+            float level=floor.GetComponent<Renderer>().bounds.max.y+.004f;
+            void Stripe(float x,float z,float width,float length){
+                var strip=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(strip.GetComponent<Collider>());
+                strip.name="Limewash";strip.transform.SetParent(marks,false);
+                strip.transform.localPosition=new(x,level,z);strip.transform.localScale=new(width,.003f,length);
+                var renderer=strip.GetComponent<MeshRenderer>();renderer.sharedMaterial=linen;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            void Bay(float x,float front,float rear,float halfWidth){
+                foreach(int side in new[]{-1,1})foreach(int end in new[]{-1,1}){
+                    float z=end<0?front:rear;
+                    Stripe(x+side*(halfWidth-.27f),z,.54f,.054f);
+                    Stripe(x+side*halfWidth,z-end*.19f,.054f,.43f);
+                }
+            }
+            Bay(0,-1.62f,6.16f,2.66f);
+            Bay(5.90f,.79f,3.85f,1.54f);
+        }
+
         void BarnCounters()
         {
             foreach(bool carrier in new[]{false,true}){

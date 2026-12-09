@@ -95,7 +95,7 @@ namespace Quadrifoglio
             Shape("Hat",PrimitiveType.Cylinder,new(1,2.27f,9.55f),new(.49f,.09f,.45f),Colour(Pigment.Ochre)).transform.SetParent(Grandpa,true);
             foreach (int side in new[]{-1,1})
                 Shape(side<0?"Left eye":"Right eye",PrimitiveType.Sphere,new(1+side*.085f,1.98f,9.335f),Vector3.one*.045f,charcoal).transform.SetParent(Grandpa,true);
-            Paintbox.Plate(FarmPlate.Rabbits,transform,new(1,.55f,8.326f),2.39f,.70f);
+            Paintbox.Plate(FarmPlate.Rabbits,transform,new(1,.56f,8.312f),2.06f,.76f);
             for (int i=0;i<3;i++)
             {
                 var p = new Vector3(3.3f+i*.76f,0,8.9f+i%2*.52f);
