@@ -15,13 +15,9 @@ namespace Quadrifoglio
             "Below the windmill, watch for a copper underside when the sails turn.",
             "After sunset, look for a pale leaf reflected in the mill brook. Look beneath the bank it points to."};
         internal static readonly int[] Values={5,15,40};
-        internal static readonly string[] CoinNames={"The supper guests","Nino’s footprints","The mended wall","Dew page","Copper page","Moon page","The old well seal","The dancing vintage"};
         readonly int[] pocket=new int[3];
         readonly bool[] pressed=new bool[3];
         readonly Dictionary<Discovery,Vector3> origins=new();
-        readonly List<Discovery> album=new();
-        public int Coins {get;private set;}
-        public IReadOnlyList<Discovery> Album=>album;
         public Vector3 Origin(Discovery coin)=>origins[coin];
         public bool Has(Discovery discovery)=>origins.ContainsKey(discovery);
         public int Count(Variety v)=>pocket[(int)v];
@@ -33,29 +29,25 @@ namespace Quadrifoglio
             pocket[(int)v]--;ledger.Credit(Values[(int)v]);return true;
         }
         internal void UsePigment(Variety v){if(Count(v)>0)pocket[(int)v]--;}
-        public bool Press(Variety v,Vector3 where)
+        public bool Press(Variety v,Vector3 where,HarvestLedger ledger)
         {
             if(Count(v)==0 || Pressed(v))return false;
             pocket[(int)v]--;pressed[(int)v]=true;
-            Discover(Discovery.DewPage+(int)v,where);return true;
+            Discover(Discovery.DewPage+(int)v,where,ledger);return true;
         }
-        public void Discover(Discovery discovery,Vector3 where)
+        public bool Discover(Discovery discovery,Vector3 where,HarvestLedger ledger)
         {
-            if(!origins.TryAdd(discovery,where))return;
-            // The first physical coin introduces the currency. Earlier discoveries stay on account.
-            if(discovery==Discovery.SupperGuests){
-                album.Insert(0,discovery);Coins=origins.Count;
-            }else{
-                album.Add(discovery);if(Has(Discovery.SupperGuests))Coins++;
-            }
+            if(!origins.TryAdd(discovery,where))return false;
+            ledger.Credit(discovery==Discovery.WellSeal?1000:100);
+            return true;
         }
         public bool Drawing {get;private set;}
         public bool Postcard {get;private set;}
-        public bool Buy(bool postcard)
+        public bool Buy(bool postcard,HarvestLedger ledger)
         {
-            int price=postcard?3:1;
-            if(Coins<price || (postcard?Postcard:Drawing))return false;
-            Coins-=price;if(postcard)Postcard=true;else Drawing=true;return true;
+            int price=postcard?300:100;
+            if((postcard?Postcard:Drawing) || !ledger.TrySpend(price))return false;
+            if(postcard)Postcard=true;else Drawing=true;return true;
         }
     }
 }

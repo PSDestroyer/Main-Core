@@ -8,7 +8,7 @@ namespace Quadrifoglio
     internal enum FarmAction
     {
         Forward, Backward, Left, Right, Sprint, Jump, Interact, Journal, Cart, Sight,
-        SpinCoin, Ignition, Dismount, Refuel, Hand, Rake, Scythe, Brush, Harvest, LookBack,
+        Ignition, Dismount, Refuel, Hand, Rake, Scythe, Brush, Harvest, LookBack,
         Confirm, AutoAdvance, MenuUp, MenuDown, MenuLeft, MenuRight
     }
 
@@ -26,7 +26,6 @@ namespace Quadrifoglio
             (FarmAction.Journal,"Open upgrades",(int)Key.Tab),
             (FarmAction.Cart,"Push or park cart / turn over",(int)Key.F),
             (FarmAction.Sight,"Raise or lower sight clover",(int)Key.V),
-            (FarmAction.SpinCoin,"Spin CloverCoin",(int)Key.C),
             (FarmAction.Ignition,"Ignition / previous journal tab",(int)Key.Q),
             (FarmAction.Dismount,"Step down from vehicle",(int)Key.G),
             (FarmAction.Refuel,"Refuel from petrol can",(int)Key.R),
@@ -52,7 +51,11 @@ namespace Quadrifoglio
             Reset();
             if (saved==null) return;
             for (int i=0;i<Math.Min(saved.Length,buttons.Length);i++)
-                if (Valid(saved[i])) Swap(Actions[i].Action,saved[i]);
+                {
+                    // The old binding array included Spin Coin between Sight and Ignition.
+                    int slot = saved.Length==Actions.Length+1 && i>=(int)FarmAction.Ignition ? i+1 : i;
+                    if (Valid(saved[slot])) Swap(Actions[i].Action,saved[slot]);
+                }
         }
 
         internal void Reset()

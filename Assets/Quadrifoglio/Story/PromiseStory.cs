@@ -12,7 +12,7 @@ namespace Quadrifoglio
         const float Lens = 46f;
         [SerializeField] FieldSession game;
         [SerializeField] PromiseSet set;
-        internal PromiseSet FarmProps => set;
+        public PromiseSet FarmProps => set;
         [SerializeField] Farmyard yard;
         [SerializeField] Camera eyes;
         [SerializeField] Transform player;
@@ -141,7 +141,8 @@ namespace Quadrifoglio
             float previous=elapsed;
             elapsed+=dt;
             if(Film==StoryFilm.FamilyPhoto && previous<1.05f && elapsed>=1.05f)Sound(paper);
-            float t=Mathf.Clamp01(elapsed/Lines[shot].Duration);
+            float duration=Film==StoryFilm.Housewarming && shot==1 && HasWellSeal ? 4.1f : Lines[shot].Duration;
+            float t=Mathf.Clamp01(elapsed/duration);
             Pose(t);
             yard.GrandpaMouth.Present(elapsed);
             if (skip) { if(Film==StoryFilm.Supper) game.Sale.Finish(); Finish(); return; }
@@ -184,6 +185,7 @@ namespace Quadrifoglio
                     break;
                 case StoryFilm.Housewarming:
                     // Skipping lands on the same signed card as watching the whole sequence.
+                    PoseEnvelope(1);
                     set.PlacingHand.gameObject.SetActive(false);
                     set.Pressed.gameObject.SetActive(false);set.Cover.gameObject.SetActive(true);set.Cover.localRotation=Quaternion.identity;
                     set.Apartment.SetActive(true);
@@ -305,6 +307,27 @@ namespace Quadrifoglio
             CameraAt(c+new Vector3(.025f*(1-t),1.32f-.10f*t,.40f),c,44);
         }
 
+        bool HasWellSeal=>game.Lore.Finds.Has(Discovery.WellSeal);
+
+        void PoseEnvelope(float t)
+        {
+            set.Envelope.gameObject.SetActive(HasWellSeal && t>.32f);
+            set.LuciaEnvelope.gameObject.SetActive(HasWellSeal);
+            if(!set.Envelope.gameObject.activeSelf)return;
+            float Ease(float start,float end)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
+            set.Envelope.localPosition=new(.98f*(1-Ease(.32f,.51f)),0,-.052f);
+            set.EnvelopeFlap.localRotation=Quaternion.Euler(140*(1-Ease(.48f,.63f)),0,0);
+            float wax=Ease(.61f,.73f);
+            set.Wax.localScale=new(wax,wax,1);
+            set.Wax.gameObject.SetActive(wax>0);
+            float lift=1-Ease(.65f,.79f)+Ease(.84f,.97f);
+            set.WellStamp.localPosition=set.Wax.localPosition+new Vector3(.26f*lift,0,-.033f-.32f*lift);
+            set.WellStamp.gameObject.SetActive(t>=.65f && t<.97f);
+            for(int i=1;i<set.Wax.childCount;i++)set.Wax.GetChild(i).gameObject.SetActive(t>=.84f);
+            set.PlacingHand.gameObject.SetActive(set.WellStamp.gameObject.activeSelf);
+            if(set.PlacingHand.gameObject.activeSelf)set.PlacingHand.position=set.WellStamp.position+Vector3.up*.045f;
+        }
+
         void EpilogueShot(int index,float t)
         {
             if (index==0)
@@ -318,9 +341,12 @@ namespace Quadrifoglio
             if (index==1)
             {
                 set.Cover.gameObject.SetActive(true);
-                set.Cover.localRotation=Quaternion.Euler(0,178f*(1-t),0);
-                if(t>.98f) set.Pressed.gameObject.SetActive(false);
-                CameraAt(set.Card.position+new Vector3(.68f,1.23f,1.04f),set.Card.position);
+                float close=HasWellSeal?Mathf.Clamp01(t/.32f):t;
+                set.Cover.localRotation=Quaternion.Euler(0,178f*(1-close),0);
+                if(close>.98f) set.Pressed.gameObject.SetActive(false);
+                PoseEnvelope(t);
+                if(HasWellSeal)CardShot(t);
+                else CameraAt(set.Card.position+new Vector3(.68f,1.23f,1.04f),set.Card.position);
             }
             if(index<2) return;
             set.Apartment.SetActive(true);

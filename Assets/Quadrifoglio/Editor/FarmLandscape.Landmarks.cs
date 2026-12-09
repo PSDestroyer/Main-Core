@@ -340,7 +340,7 @@ namespace Quadrifoglio.Editor
                 Part(h,"Clay ridge tile",new(0,1.84f,0),new(4.18f,.115f,.17f),"Tile");
             }
             var sign=One("Feeding dish nameplate");
-            var labelAtDish=Named("FEEDING DISH   ·   1¢ / STEM").Single();
+            var labelAtDish=Named("FEEDING DISH   ·   0.01 CC / STEM").Single();
             sign.position+=Vector3.up*.20f;labelAtDish.position+=Vector3.up*.20f;
             foreach(var peg in Named("Feeding dish sign peg")){
                 peg.position+=Vector3.up*.10f;peg.localScale+=Vector3.up*.20f;

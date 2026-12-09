@@ -44,7 +44,6 @@ Interact / next journal tab|Взаимодействие / следующая в
 Open upgrades|Открыть улучшения
 Push or park cart / turn over|Толкать или оставить тележку / перевернуть
 Raise or lower sight clover|Поднять или опустить клевер прозрения
-Spin CloverCoin|Вращать монету клевера
 Ignition / previous journal tab|Зажигание / предыдущая вкладка
 Step down from vehicle|Спуститься с машины
 Refuel from petrol can|Заправить из канистры
@@ -346,7 +345,7 @@ Rake the row|Собрать ряд граблями
 Cut a swath|Скосить полосу
 Pick clover|Собрать клевер
 {0} · {1} stems|{0} · стеблей: {1}
-Grandpa’s feeding dish · $0.01 per stem|Миска дедушки · $0.01 за стебель
+Grandpa’s feeding dish · 0.01 CC per stem|Миска дедушки · 0.01 CC за стебель
 Rabbit farm|Кроличья ферма
 Rabbit farm · Unload at the feeding dish.|Кроличья ферма · выгрузите клевер у кормушки.
 Grandpa’s dish|Миска дедушки
@@ -453,9 +452,9 @@ Bring six ordinary clovers to Ada in your basket ({0}/6).|Принесите А�
 Set the fallen mailbag upright at the entrance to Gelseto.|Поставьте упавшую почтовую сумку на входе в Джельсето.
 Cross the wooden footbridge and post Lorenzo’s letter in the red mailbox by the windmill.|Перейдите деревянный мостик и опустите письмо Лоренцо в красный ящик у мельницы.
 Basket pocket · +4 capacity|Карман корзины · +4 к вместимости
-Postage refund · $0.20|Возврат за доставку · $0.20
-Delivery fee · $0.35|Оплата доставки · $0.35
-Basket pocket fitted · $0.55 earned|Карман пришит · заработано $0.55
+Postage refund · 0.20 CC|Возврат за доставку · 0.20 CC
+Delivery fee · 0.35 CC|Оплата доставки · 0.35 CC
+Basket pocket fitted · 0.55 CC earned|Карман пришит · заработано 0.55 CC
 Greet the stranger|Поприветствовать незнакомку
 Ask about the packing bench|Спросить об упаковочном столе
 Finish Ada's errand|Завершить поручение Ады
@@ -466,23 +465,23 @@ Lift the loose brick|Поднять незакреплённый кирпич
 Take the {0} pin|Взять значок «{0}»
 Mailbag upright. Report back to Ada.|Сумка на месте. Вернитесь к Аде.
 Letter posted. Lorenzo is beside the racing car at the mill.|Письмо отправлено. Лоренцо стоит у гоночной машины возле мельницы.
-Found $0.27 under the loose brick.|Под кирпичом найдено $0.27.
+Found 0.27 CC under the loose brick.|Под кирпичом найдено 0.27 CC.
 All five post-route pins! Your reward is an extra 25 cm of picking reach.|Все пять почтовых значков собраны! Дальность сбора увеличена на 25 см.
 {0} pin collected · {1}/5 · View the pin album in {Journal}.|Значок «{0}» получен · {1}/5 · Альбом значков — {Journal}.
 Take the loose postcard on my desk. Lucia wrote it.|Возьми открытку с моего стола. Её написала Лучия.
 Look under the loose brick at the old orchard packing bench.|Посмотри под незакреплённым кирпичом у старого упаковочного стола в саду.
 Bring six ordinary clovers for the rabbit in my mailbag. I’ll add a pocket to your basket.|Принеси шесть обычных стеблей клевера для кролика в моей сумке. Я пришью к твоей корзине карман.
-Set my fallen mailbag upright at Gelseto for $0.20. I also need a blue quadrifoglio for my route book.|Подними мою сумку в Джельсето, и я заплачу $0.20. Ещё мне нужен синий четырёхлистник для маршрутной книги.
+Set my fallen mailbag upright at Gelseto for 0.20 CC. I also need a blue quadrifoglio for my route book.|Подними мою сумку в Джельсето, и я заплачу 0.20 CC. Ещё мне нужен синий четырёхлистник для маршрутной книги.
 I need six ordinary clovers from your basket.|Мне нужно шесть обычных стеблей клевера из твоей корзины.
 Your new pocket holds four extra stems.|В новом кармане поместятся ещё четыре стебля.
-Here’s your $0.20.|Вот твои $0.20.
-Here’s $0.35. The packers hid their change beneath a loose brick under the orchard bench.|Вот $0.35. Упаковщики прятали мелочь под незакреплённым кирпичом под столом в саду.
+Here’s your 0.20 CC.|Вот твои 0.20 CC.
+Here’s 0.35 CC. The packers hid their change beneath a loose brick under the orchard bench.|Вот 0.35 CC. Упаковщики прятали мелочь под незакреплённым кирпичом под столом в саду.
 An unsigned postcard|Открытка без подписи
 Someone still collects the farm mail.|Кто-то до сих пор забирает почту на ферме.
 Ada's errands {0}/3|Поручения Ады {0}/3
 Stop tracking errand|Прекратить отслеживание
 Track Ada’s errand|Отслеживать поручение Ады
-Carrot fund · $0.27|Фонд морковки · $0.27
+Carrot fund · 0.27 CC|Фонд морковки · 0.27 CC
 Enamel pins {0}/5|Эмалевые значки {0}/5
 Set complete · +25 cm reach applied|Набор собран · +25 см к дальности
 Complete the set for +25 cm picking reach.|Соберите набор, чтобы увеличить дальность сбора на 25 см.
@@ -506,7 +505,6 @@ After sunset|После заката
 Afternoon|День
 {0} on the farm.|На ферме сейчас: {0}.
 The bright leaf points back to {0}.|Светлый лист указывает на место находки: {0}.
-Adriano’s vintage is complete. Grape-stamped CloverCoin added to your album.|Вино Адриано готово. В альбом добавлена монета клевера с гроздью.
 Set the green leaf in the screw press.|Положи зелёный лист в винтовой пресс.
 Return to the saucer at the next sunset to meet the Folletti.|Вернитесь к блюдцу на следующем закате, чтобы встретить Фоллетти.
 Follow Nino’s lantern to the mulberry beneath the treehouse.|Идите за фонарём Нино к тутовому дереву под домиком.
@@ -519,7 +517,6 @@ Trace the pressed outline onto the white plate beside the press.|Обведит�
 Fit the finished badge to the front wing of the car.|Закрепите готовую эмблему на переднем крыле машины.
 The badge is fitted. Both photographs are in your field notes.|Эмблема установлена. Обе фотографии в полевом журнале.
 The fair trades under the mill after sunset.|Ярмарка открывается под мельницей после заката.
-Show the first CloverCoin to Grandpa at his counter.|Покажите первую монету клевера дедушке у прилавка.
 Return to the little bowl on a later morning.|Вернитесь к блюдцу одним из следующих утр.
 After dark, inspect the big rabbit farm’s shifted supper dish through Grandpa’s clover.|После заката осмотрите сдвинутое блюдце на большой кроличьей ферме через клевер дедушки.
 Give the {0} quadrifoglio to {1}|Передать четырёхлистник «{0}» · {1}
@@ -555,12 +552,10 @@ Transfer the contour onto the white plate|Перенести контур на �
 Mount the badge on the front wing|Закрепить эмблему на переднем крыле
 The empty seal socket|Пустое гнездо печати
 Take the brass clover seal|Взять латунную печать с клевером
-Show Grandpa the four-leaf coin|Показать дедушке монету с клевером
 Adriano Vite: Bring me the ivory quadrifoglio from Pascolo del Crinale for this vintage.|Адриано Вите: Принеси для этого вина светлый четырёхлистник из Пасколо-дель-Кринале.
 Watch Adriano add the ivory leaf to the vat.|Посмотрите, как Адриано добавит светлый лист в чан.
 Adriano Vite: Look for the ivory quadrifoglio in Pascolo del Crinale.|Адриано Вите: Ищи светлый четырёхлистник в Пасколо-дель-Кринале.
 Four pale ripples point to a three-leaf stem under the flat stone.|Четыре светлых круга указывают на клевер под плоским камнем.
-A dew clover and your first CloverCoin. Grandpa might recognise it.|Росистый клевер и первая монета клевера. Дедушка может её узнать.
 Return on a later morning for the guests’ gift. The saucer also has a place for a silver leaf.|Вернитесь одним из следующих утр за подарком. На блюдце есть место для серебряного листа.
 Nino points beneath the root.|Нино указывает под корень.
 Nino waits for you on the path to the treehouse.|Нино ждёт вас на тропе к домику на дереве.
@@ -570,12 +565,10 @@ Copper clover tucked into the rare pocket.|Медный клевер убран 
 Pick the green quadrifoglio by hand in Poggio del Mulino and bring it here for the racing badge.|Сорви рукой зелёный четырёхлистник в Поджо-дель-Мулино и принеси его для гоночной эмблемы.
 Trace the pressed leaf onto the white plate.|Обведите засушенный лист на белой пластине.
 The outline is on the white plate. Fit it to the near front wing.|Контур перенесён на белую пластину. Закрепите её на ближнем переднем крыле.
-The well seal is yours. Its impression is in your field notes.|Печать из колодца ваша. Её оттиск в полевых заметках.
 Look for the matchbox fair under the mill after sunset.|Поищи ярмарку под мельницей после заката.
 {0} tucked into your basket’s rare pocket.|В кармане для редкостей: {0}.
 Radura del Pozzo postcard filed. Read it in Field notes.|Открытка из Радура-дель-Поццо сохранена в полевых заметках.
 Nino’s sketch filed. Read it in Field notes.|Рисунок Нино сохранён в полевых заметках.
-CloverCoins come from encounters and pressed pages.|Монеты клевера выдают за встречи и страницы гербария.
 Pressed into the journal. A new discovery is recorded.|Образец засушен и вложен в журнал. Находка записана.
 red|красный
 blue|синий
@@ -614,7 +607,6 @@ The dancing vintage|Танец винодела
 Notes|Заметки
 Rare pocket|Редкие находки
 Field folklore|Предания
-Coin album|Альбом монет
 Mill workshop|Мастерская
 Quadrifogli|Четырёхлистники
 Keepsakes|Памятные вещи
@@ -633,11 +625,7 @@ By the mailbag at Gelseto, look for Nino’s little shoeprints. At the broken mi
 Nino’s sketch|Рисунок Нино
 A space for an illustrated postcard. Look for the matchbox fair under the mill after sunset.|Место для открытки с рисунком. Ищите ярмарку под мельницей после заката.
 A space for an illustrated trail drawing. Look for the matchbox fair under the mill after sunset.|Место для рисунка тропы. Ищите ярмарку под мельницей после заката.
-An empty coin sleeve, embossed with four leaves. {0}|Пустой кармашек с тиснением в виде четырёхлистника. {0}
-CloverCoins {0} · Impressions {1}/{2}|Монет: {0} · Оттиски: {1}/{2}
-Four leaves in relief. The pale one remembers where this coin was earned.|Четыре листа на оттиске. Светлый лист указывает, где была получена монета.
 Origin {0} east / {1} north|Место находки: {0} на восток / {1} на север
-Spin this coin on your finger|Вращать монету на пальце
 Memories from the people you meet will go here.|Здесь будут памятные вещи от тех, кого вы встретите.
 Given by · {0}|От кого · {0}
 Under the base, two initials: M + L. The crooked ear matches the old drawing.|На основании два инициала: М + Л. Кривое ухо — как на старом рисунке.
@@ -738,9 +726,7 @@ Hide clue|Скрыть подсказку
 Read clue|Читать подсказку
 {0} / {1} impressions|Оттиски: {0} / {1}
 Undiscovered impression|Неизвестный оттиск
-CloverCoins · {0}|Клеверные монеты · {0}
 Origin · {0} east / {1} north|Место находки · {0} вост. / {1} сев.
-Spin coin|Крутить монету
 {0} / 5 steps|Этапы: {0} / 5
 Press the green leaf|Засушить зелёный лист
 {0} / {1} delivered|Доставлено: {0} / {1}
@@ -755,3 +741,12 @@ Collected|Собрано
 Track errand|Отслеживать поручение
 Ivory leaf|молочный
 The Rabbits’ Supper|Кроличий ужин
+Brass well seal|Латунная печать из колодца
+Four leaves engraved in brass. Just the right size to stamp the wax on Lucia’s envelope.|В латуни выгравированы четыре листка. Этой печатью можно запечатать письмо Лючии.
++10 CloverCoins · Brass well seal kept for Lucia’s envelope.|+10 клеверных монет · Латунная печать пригодится для письма Лючии.
+Tell Grandpa about the supper guests at his counter.|Расскажите дедушке за прилавком о гостях за ужином.
+Tell Grandpa about the supper guests|Рассказать дедушке о гостях за ужином
+Adriano’s vintage is complete. +1 CloverCoin.|Вино Адриано готово. +1 клеверная монета.
+A dew clover and 1 CloverCoin. Tell Grandpa about the guests.|Росистый клевер и клеверная монета. Расскажите дедушке о гостях.
+You need more CloverCoins for this purchase.|Для этой покупки нужно больше клеверных монет.
+Pressed into the journal. A new discovery is recorded.|Образец засушен. Находка записана в журнал.

@@ -142,7 +142,7 @@ namespace Quadrifoglio
             GrandpaFeeder(oak,cream,green,tile);
             Board("Feeding dish nameplate",-3.15f,1.12f,.57f,3.15f,.40f,.09f,green);
             foreach(int s in new[]{-1,1})Board("Feeding dish sign peg",-3.15f+s*1.25f,.58f,.57f,.09f,1.14f,.09f,oak);
-            Sign("FEEDING DISH   ·   1¢ / STEM",DishSite+new Vector3(-3.15f,1.12f,.515f),.092f);
+            Sign("FEEDING DISH   ·   0.01 CC / STEM",DishSite+new Vector3(-3.15f,1.12f,.515f),.092f);
             for(int s=-1;s<=1;s+=2)Board("Feed lane edge",0,.045f,-2.85f+s*1.62f,7.6f,.018f,.085f,cream);
         }
 
@@ -161,7 +161,7 @@ namespace Quadrifoglio
             }
             Box("Rabbit shelter roof",back+new Vector3(0,1.17f,-.49f),new(2.24f,.11f,1.41f),tile).transform.rotation=Quaternion.Euler(-9,0,0);
             Box("Hutch feeding sign",back+new Vector3(0,.98f,-1.12f),new(1.91f,.33f,.07f),enamel);
-            Sign("CLOVER   ·   1¢ / STEM",back+new Vector3(0,.98f,-1.161f),.084f);
+            Sign("CLOVER   ·   0.01 CC / STEM",back+new Vector3(0,.98f,-1.161f),.084f);
         }
     }
 }

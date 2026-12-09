@@ -228,7 +228,7 @@ namespace Quadrifoglio.Editor
                 return o.transform;
             }
             void Letter(Transform bay,string text,Vector3 at,float width,float height,Color color){
-                var label=Group(bay,text.StartsWith("$")?"Price lettering":"Name lettering",at).gameObject.AddComponent<TextMesh>();
+                var label=Group(bay,text.EndsWith(" CC")?"Price lettering":"Name lettering",at).gameObject.AddComponent<TextMesh>();
                 label.font=font;label.fontSize=72;label.characterSize=.05f;
                 label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
                 label.text=text;label.color=color;

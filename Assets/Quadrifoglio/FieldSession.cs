@@ -254,7 +254,6 @@ namespace Quadrifoglio
                 return;
             }
             if(Controls.Pressed(FarmAction.Sight))Lore.ToggleLens();
-            if(Controls.Pressed(FarmAction.SpinCoin))Lore.Spin(Lore.Finds.Album.Count-1);
             if(!Lore.Lens && !Power.Mounted){
                 if(Controls.Pressed(FarmAction.Hand))Ledger.Equip(FieldTool.Hand);
                 else if(Controls.Pressed(FarmAction.Rake))Ledger.Equip(FieldTool.Rake);
@@ -567,7 +566,7 @@ namespace Quadrifoglio
                     _ => "Hold click  ·  Pick clover"
                 };
             }
-            else if (FarmerDistance < 2.35f) Prompt = "Grandpa’s feeding dish · $0.01 per stem";
+            else if (FarmerDistance < 2.35f) Prompt = "Grandpa’s feeding dish · 0.01 CC per stem";
             else Prompt = "";
         }
 

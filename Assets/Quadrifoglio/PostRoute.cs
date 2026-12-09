@@ -52,7 +52,7 @@ namespace Quadrifoglio
                     _=>"Cross the wooden footbridge and post Lorenzo’s letter in the red mailbox by the windmill."};
             }
         }
-        public string Reward=>JobsDone switch{0=>"Basket pocket  ·  +4 capacity",1=>"Postage refund  ·  $0.20",2=>"Delivery fee  ·  $0.35",_=>"Basket pocket fitted  ·  $0.55 earned"};
+        public string Reward=>JobsDone switch{0=>"Basket pocket  ·  +4 capacity",1=>"Postage refund  ·  0.20 CC",2=>"Delivery fee  ·  0.35 CC",_=>"Basket pocket fitted  ·  0.55 CC earned"};
         public string Prompt=>Aim switch{
             Stop.Ada when !Discovered=>"E · Greet the stranger",
             Stop.Ada when JobsDone==3=>CacheFound?null:"E · Ask about the packing bench",
@@ -89,7 +89,7 @@ namespace Quadrifoglio
             }
             if(Aim==Stop.Cache){
                 CacheFound=true;ledger.Credit(27);props.OpenCache();
-                Say("Found $0.27 under the loose brick.",coins);
+                Say("Found 0.27 CC under the loose brick.",coins);
                 return true;
             }
             int pin=(int)Aim-(int)Stop.Rabbit;
@@ -123,7 +123,7 @@ namespace Quadrifoglio
                 Accepted=true;
                 AdaSays(JobsDone switch{
                     0=>"Bring six ordinary clovers for the rabbit in my mailbag. I’ll add a pocket to your basket.",
-                    1=>"Set my fallen mailbag upright at Gelseto for $0.20. I also need a blue quadrifoglio for my route book.",
+                    1=>"Set my fallen mailbag upright at Gelseto for 0.20 CC. I also need a blue quadrifoglio for my route book.",
                     _=>"Cross the wooden footbridge and post Lorenzo’s letter in the red mailbox by the windmill."},paper);
                 return;
             }
@@ -135,8 +135,8 @@ namespace Quadrifoglio
             else{
                 if(!errandDone){AdaSays(Task,paper);return;}
                 int cents=JobsDone==1?20:35;ledger.Credit(cents);
-                AdaSays(JobsDone==1?"Here’s your $0.20.":
-                    "Here’s $0.35. The packers hid their change beneath a loose brick under the orchard bench.",coins);
+                AdaSays(JobsDone==1?"Here’s your 0.20 CC.":
+                    "Here’s 0.35 CC. The packers hid their change beneath a loose brick under the orchard bench.",coins);
             }
             Accepted=false;errandDone=false;JobsDone++;if(JobsDone==3)Tracking=false;
         }

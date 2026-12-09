@@ -31,8 +31,7 @@ namespace Quadrifoglio
         int bowlDay=-1;
         readonly int[] lastPicked={-1,-1,-1};
         bool crackPicked;
-        float clock=36,spinTime;
-        int spinning;
+        float clock=36;
         const float Day=240f;
         internal int DayNumber=>Mathf.FloorToInt(clock/Day);
         float Phase=>Mathf.Repeat(clock,Day)/Day;
@@ -53,7 +52,7 @@ namespace Quadrifoglio
         {
             game=session;yard=farm;tell=notify;
             props=new LoreProps(farm,eye);
-            props.Present(this,clock,0,Vector3.zero);
+            props.Present(this,clock);
         }
         internal void Bind(System.Action<string> message){tell=message;}
         [SerializeField] VineyardDancer vintner;
@@ -64,28 +63,19 @@ namespace Quadrifoglio
         internal void ToggleLens()
         {
             if(!CanUseLens)return;
-            Lens=!Lens;spinTime=0;
+            Lens=!Lens;
         }
-        internal void PutAway(){Lens=false;spinTime=0;props.HideHands();}
-        internal void Spin(int i)
-        {
-            if(!FreeHands || !Finds.Has(Discovery.SupperGuests) || Finds.Album.Count==0)return;
-            spinning=Mathf.Clamp(i,0,Finds.Album.Count-1);Lens=false;spinTime=3.5f;
-            var coin=Finds.Album[spinning];
-            tell("The bright leaf points back to "+FieldFinds.CoinNames[(int)coin]+".");
-        }
+        internal void PutAway(){Lens=false;props.HideHands();}
         internal void Tick(float dt)
         {
             if(vintner && vintner.AdvanceTasting(dt)){
-                Finds.Discover(Discovery.DancingVintage,vintner.transform.position);
+                Finds.Discover(Discovery.DancingVintage,vintner.transform.position,game.Ledger);
                 game.CoinChime();
-                tell("Adriano’s vintage is complete. Grape-stamped CloverCoin added to your album.");
+                tell("Adriano’s vintage is complete. +1 CloverCoin.");
             }
             props.PoseInspection(dt);clock+=dt;AdvanceKeepsakes(dt);
             if(!FreeHands || Lens && !HasLens)PutAway();
-            spinTime=Mathf.Max(0,spinTime-dt);
-            var origin=spinTime>0?Finds.Origin(Finds.Album[spinning]):Vector3.zero;
-            props.Present(this,clock,spinTime,origin);
+            props.Present(this,clock);
         }
         internal void AfterPost()
         {
@@ -130,7 +120,7 @@ namespace Quadrifoglio
             Commission.Pressed=>"Trace the pressed outline onto the white plate beside the press.",
             Commission.Traced=>"Fit the finished badge to the front wing of the car.",
             _=>"The badge is fitted. Both photographs are in your field notes."};
-        internal string GuestsText=>Finds.Has(Discovery.SupperGuests)?ToldGrandpa?"The fair trades under the mill after sunset.":"Show the first CloverCoin to Grandpa at his counter.":
+        internal string GuestsText=>Finds.Has(Discovery.SupperGuests)?ToldGrandpa?"The fair trades under the mill after sunset.":"Tell Grandpa about the supper guests at his counter.":
             Bowled?"Return to the little bowl on a later morning.":game.Post.Discovered?"After dark, inspect the shifted supper dish at the big rabbit farm.":"After dark, inspect the big rabbit farm’s shifted supper dish through Grandpa’s clover.";
         internal string Prompt
         {
@@ -167,7 +157,7 @@ namespace Quadrifoglio
                     case LoreSite.WellSeal:return Finds.Has(Discovery.WellSeal)?"The empty seal socket":"E · Take the brass clover seal";
                 }
                 if(game.FarmerDistance<2.35f && game.Story.MetGrandpa && Finds.Has(Discovery.SupperGuests) && !ToldGrandpa)
-                    return "E · Show Grandpa the four-leaf coin";
+                    return "E · Tell Grandpa about the supper guests";
                 return null;
             }
         }
@@ -195,12 +185,12 @@ namespace Quadrifoglio
                 case LoreSite.Reflection:SawReflection=true;tell("Four pale ripples point to a three-leaf stem under the flat stone.");break;
                 case LoreSite.Guests:
                     if(SupperTonight){OpenKeepsake(Aim);return true;}
-                    if(GiftReady){Finds.Collect(Variety.Dew);Finds.Discover(Discovery.SupperGuests,props.Place(Aim));game.CoinChime();tell("A dew clover and your first CloverCoin. Grandpa might recognise it.");}
+                    if(GiftReady){Finds.Collect(Variety.Dew);Finds.Discover(Discovery.SupperGuests,props.Place(Aim),game.Ledger);game.CoinChime();tell("A dew clover and 1 CloverCoin. Tell Grandpa about the guests.");}
                     else if(!Bowled && Night && CanSeeSecrets){bowlDay=DayNumber;tell("Return on a later morning for the guests’ gift. The saucer also has a place for a silver leaf.");}break;
                 case LoreSite.Piskie:if(Guiding){tell(AtRoot?"Nino points beneath the root.":"Nino waits for you on the path to the treehouse.");break;}
-                    Finds.Discover(Discovery.PiskieTrail,props.Place(Aim));tell("Nino sketches a violet clover on his shoe. A second, longer set of prints leads on.");break;
+                    Finds.Discover(Discovery.PiskieTrail,props.Place(Aim),game.Ledger);tell("Nino sketches a violet clover on his shoe. A second, longer set of prints leads on.");break;
                 case LoreSite.Wall:
-                    Stones++;if(Stones==3){Finds.Discover(Discovery.WallKeeper,props.Place(Aim));tell("The last stone settles. A copper clover peeks out of the crack.");}break;
+                    Stones++;if(Stones==3){Finds.Discover(Discovery.WallKeeper,props.Place(Aim),game.Ledger);tell("The last stone settles. A copper clover peeks out of the crack.");}break;
                 case LoreSite.Crack:if(!crackPicked){crackPicked=true;Finds.Collect(Variety.Copper);tell("Copper clover tucked into the rare pocket.");}break;
                 case LoreSite.Rest:clock=Night?(DayNumber+1)*Day+.12f*Day:(DayNumber+.74f)*Day;tell(TimeName+" on the farm.");break;
                 case LoreSite.Drawing:Trade(false);break;
@@ -215,11 +205,11 @@ namespace Quadrifoglio
                         Job=Commission.Traced;tell("The outline is on the white plate. Fit it to the near front wing.");}break;
                 case LoreSite.Wing:if(Job==Commission.Traced){Job=Commission.Mounted;props.MountAndPhotograph(game);}break;
                 case LoreSite.WellSeal:
-                    if(!Finds.Has(Discovery.WellSeal)){Finds.Discover(Discovery.WellSeal,props.Place(Aim));props.TakeWellSeal();game.CoinChime();tell("The well seal is yours. Its impression is in your field notes.");}break;
+                    if(Finds.Discover(Discovery.WellSeal,props.Place(Aim),game.Ledger)){props.TakeWellSeal();game.CoinChime();tell("+10 CloverCoins · Brass well seal kept for Lucia’s envelope.");}break;
                 default:
                     ToldGrandpa=true;game.SayGrandpa("Look for the matchbox fair under the mill after sunset.");break;
             }
-            props.Present(this,clock,0,Vector3.zero);
+            props.Present(this,clock);
             if(!props.Visible(Aim))Aim=LoreSite.None;
             return true;
         }
@@ -231,8 +221,8 @@ namespace Quadrifoglio
         }
         void Trade(bool card)
         {
-            if(Finds.Buy(card)){game.CoinChime();tell(card?"Radura del Pozzo postcard filed. Read it in Field notes.":"Nino’s sketch filed. Read it in Field notes.");}
-            else tell("CloverCoins come from encounters and pressed pages.");
+            if(Finds.Buy(card,game.Ledger)){game.CoinChime();tell(card?"Radura del Pozzo postcard filed. Read it in Field notes.":"Nino’s sketch filed. Read it in Field notes.");}
+            else tell("You need more CloverCoins for this purchase.");
         }
         internal bool CrackReady=>Stones==3 && !crackPicked;
         internal Variety? Reserved {get;private set;}
@@ -243,7 +233,7 @@ namespace Quadrifoglio
             Reserved=Reserved==v?null:v;
         }
         internal void SellRare(Variety v){if(AtBuyer && Available(v)>0 && Finds.Sell(v,game.Ledger))game.RarePayment(FieldFinds.Values[(int)v]);}
-        internal void PressRare(Variety v){if(Available(v)>0 && Finds.Press(v,game.PlayerPosition)){game.PaperRustle();tell("Pressed into the journal. A new discovery is recorded.");}}
+        internal void PressRare(Variety v){if(Available(v)>0 && Finds.Press(v,game.PlayerPosition,game.Ledger)){game.PaperRustle();tell("Pressed into the journal. A new discovery is recorded.");}}
         internal void Dispose(){Shader.SetGlobalFloat(LoreProps.FarmNightfall,0);props.Dispose();}
     }
 }

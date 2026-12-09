@@ -83,7 +83,7 @@ namespace Quadrifoglio
                 var cache = BookDetail(panel,"The packers’ change",JournalIcon.Coin,bookGold);
                 BookCopy(cache,0,67,post.Task,16);
                 BookStatus(cache,79,JournalIcon.Mail,post.Reward);
-                if (post.CacheFound) BookStatus(cache,113,JournalIcon.Check,"Carrot fund  ·  $0.27");
+                if (post.CacheFound) BookStatus(cache,113,JournalIcon.Check,"Carrot fund  ·  0.27 CC");
                 return;
             }
 

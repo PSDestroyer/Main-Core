@@ -115,7 +115,7 @@ namespace Quadrifoglio
             var eye=props.Eyes;
             eye.transform.SetLocalPositionAndRotation(cameraPosition,cameraRotation);eye.fieldOfView=cameraFov;
             reading=LoreSite.None;game.SetView(FieldSession.View.Field);
-            props.Present(this,clock,0,Vector3.zero);
+            props.Present(this,clock);
         }
     }
 }

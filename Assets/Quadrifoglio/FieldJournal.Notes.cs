@@ -5,12 +5,12 @@ namespace Quadrifoglio
 {
     public sealed partial class FieldJournal
     {
-        enum NoteTab { Rare, Folklore, Coins, Workshop, Leaves, Keepsakes }
+        enum NoteTab { Rare, Folklore, Workshop, Leaves, Keepsakes }
 
         static readonly (string Title,JournalIcon Icon)[] noteTabs =
         {
             ("Rare pocket",JournalIcon.Basket), ("Folklore",JournalIcon.Folklore),
-            ("Coin album",JournalIcon.Coin), ("Mill workshop",JournalIcon.Wrench),
+            ("Mill workshop",JournalIcon.Wrench),
             ("Quadrifogli",JournalIcon.BookLeafOutline), ("Keepsakes",JournalIcon.Archive)
         };
         static readonly (string Label,Color Color)[] rareLeaves =
@@ -24,11 +24,6 @@ namespace Quadrifoglio
             ("Green","Green quadrifoglio"), ("Violet","Violet quadrifoglio"),
             ("Ivory leaf","Ivory quadrifoglio"), ("Gold","Gold quadrifoglio")
         };
-        static readonly JournalIcon[] coinMotifs =
-        {
-            JournalIcon.Cup,JournalIcon.Footprints,JournalIcon.Windmill,JournalIcon.Droplet,
-            JournalIcon.Leaf,JournalIcon.Moon,JournalIcon.Badge,JournalIcon.Flask
-        };
         static readonly (string Label,JournalIcon Icon)[] workshopSteps =
         {
             ("Letter",JournalIcon.Mail), ("Green leaf",JournalIcon.BookLeafOutline), ("Press",JournalIcon.Press),
@@ -38,11 +33,12 @@ namespace Quadrifoglio
         {
             ("Lucia’s postcard","Ada Bellini",JournalIcon.Mail), ("Summer at the hutches","Nonno Enzo",JournalIcon.Photo),
             ("The crooked rabbit","Nino",JournalIcon.Rabbit), ("Four leaves for the vintage","Adriano Vite",JournalIcon.Flask),
-            ("A place at supper","The Folletti",JournalIcon.Cup)
+            ("A place at supper","The Folletti",JournalIcon.Cup),
+            ("Brass well seal","Radura del Pozzo",JournalIcon.Well)
         };
 
         NoteTab note;
-        int kind,folkPage,coinIndex,leafIndex;
+        int kind,folkPage,leafIndex;
         int keepsakePage = -1, workshopPage = -1, lastWorkshopStep = -1;
         bool showClue, showKeepsakeNote;
 
@@ -69,7 +65,6 @@ namespace Quadrifoglio
             {
                 case NoteTab.Rare: RarePocket(list,panel); break;
                 case NoteTab.Folklore: FolkloreNotes(list,panel); break;
-                case NoteTab.Coins: CoinAlbum(list,panel); break;
                 case NoteTab.Workshop: WorkshopNotes(list,panel); break;
                 case NoteTab.Leaves: QuadrifoglioNotes(list,panel); break;
                 case NoteTab.Keepsakes: KeepsakeNotes(list,panel); break;
@@ -158,49 +153,6 @@ namespace Quadrifoglio
         {
             if (page!=folkPage) showClue = false;
             folkPage = page;
-        }
-
-        void CoinAlbum(Rect list,Rect panel)
-        {
-            var lore = game.Lore;
-            var finds = lore.Finds;
-            int count = finds.Album.Count;
-            BookHeading(list,"Coin album",$"{count} / {coinMotifs.Length} impressions");
-            for (int i=0;i<coinMotifs.Length;i++)
-            {
-                bool known = i<count;
-                var icon = known ? coinMotifs[(int)finds.Album[i]] : JournalIcon.Lock;
-                var tile = BookGrid(list,i,4,32,83);
-                if (BookSelection(tile,coinIndex==i)) coinIndex = i;
-                var medal = BookRect(tile,(tile.width-54)*.5f,(tile.height-54)*.5f,54,54);
-                if (known)
-                {
-                    Rounded(medal,bookGold,27);
-                    Rounded(BookRect(medal,2,2,50,50),oliveWash,25);
-                    DrawJournalIcon(BookRect(medal,9,9,36,36),icon,oliveInk);
-                }
-                else DrawJournalIcon(BookRect(medal,9,9,36,36),icon,bookLocked);
-            }
-            if (coinIndex>=count)
-            {
-                var empty = BookDetail(panel,"Undiscovered impression",JournalIcon.Lock);
-                if (count==0) BookCopy(empty,0,100,lore.GuestsText);
-                return;
-            }
-
-            var coin = finds.Album[coinIndex];
-            var origin = finds.Origin(coin);
-            var detail = BookDetail(panel,FieldFinds.CoinNames[(int)coin],coinMotifs[(int)coin],bookGold);
-            BookStatus(detail,0,JournalIcon.Coin,$"CloverCoins · {finds.Coins}");
-            BookCopy(detail,35,43,$"Origin · {origin.x:0} east / {origin.z:0} north");
-            if (!finds.Has(Discovery.SupperGuests))
-                BookCopy(detail,77,48,lore.GuestsText,13);
-            bool canSpin = finds.Has(Discovery.SupperGuests) && !game.Power.Powered && !game.Power.Mounted && !game.PushingCart;
-            if (LinenButton(BookRect(detail,0,detail.height-31,detail.width,31),"Spin coin",canSpin))
-            {
-                game.SetView(FieldSession.View.Field);
-                lore.Spin(coinIndex);
-            }
         }
 
         void WorkshopNotes(Rect list,Rect panel)
@@ -293,7 +245,7 @@ namespace Quadrifoglio
             var lore = game.Lore;
             bool Kept(int i) => i switch
             {
-                0=>lore.CardFiled, 1=>lore.PhotoRead, 2=>lore.ToyKept, 3=>lore.VintageBottled, _=>lore.SupperSeen
+                0=>lore.CardFiled, 1=>lore.PhotoRead, 2=>lore.ToyKept, 3=>lore.VintageBottled, 4=>lore.SupperSeen, _=>lore.Finds.Has(Discovery.WellSeal)
             };
             Texture Print(int i) => i==0 ? lore.PostcardPrint : i==1 ? lore.FamilyPrint : null;
 
@@ -339,7 +291,8 @@ namespace Quadrifoglio
                 0=>ValleyLore.PostcardText, 1=>ValleyLore.PhotoText,
                 2=>"Under the base, two initials: M + L. The crooked ear matches the old drawing.",
                 3=>"An ivory quadrifoglio floats in Adriano’s wine at Vigna del Mulino.",
-                _=>"Three guests shared one stem. The last one stayed to wash the saucer."
+                4=>"Three guests shared one stem. The last one stayed to wash the saucer.",
+                _=>"Four leaves engraved in brass. Just the right size to stamp the wax on Lucia’s envelope."
             };
             BookCopy(detail,33,91,line,16);
         }

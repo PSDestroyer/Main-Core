@@ -13,6 +13,7 @@ namespace Quadrifoglio
         public Vector3 Spawn => House + new Vector3(0,.08f,.62f);
         public Transform ShownCard, Card, Lid, Arm, Basket, PlacingHand, PracticeStem, LessonStem, FridgeCard, Pressed, FridgeClover, Cover;
         public GameObject Apartment;
+        public Transform Envelope,EnvelopeFlap,WellStamp,Wax,LuciaEnvelope;
         [SerializeField] Transform farmBucket,foldBucket,farmHay,foldHay;
         [field: SerializeField] internal Transform Feeder {get;private set;}
         public Transform Rabbit=>Feeder==yard.FoldDish?yard.FoldRabbit:yard.Rabbit;
@@ -126,16 +127,10 @@ namespace Quadrifoglio
             ramp.localRotation=Quaternion.Euler(28.5f,0,0);
             Part("Window bench",h,new(0,.73f,-1.16f),new(2.23f,.14f,1.1f),timber,solid:true);
             foreach(int side in new[]{-1,1}) Part("Bench leg",h,new(side*.86f,.36f,-1.2f),new(.17f,.72f,.65f),plank);
-            Part("Tin base",h,new(0,.84f,-1.12f),new(1.43f,.13f,.95f),metal);
-            for(int i=0;i<2;i++)
-                Part("Marble",h,new(-.633f,.953f,-.98f+i*.16f),Vector3.one*.084f,i==0?clay:ivory,PrimitiveType.Sphere);
-            var penny=Part("Bent penny",h,new(.635f,.918f,-1.18f),new(.097f,.009f,.097f),clay,PrimitiveType.Cylinder);
-            penny.localRotation=Quaternion.Euler(0,0,8);
-            Lid=Group("Tin hinge",h,new(0,.92f,-1.60f));
-            var lid=Part("Biscuit tin lid",Lid,new(0,0,.48f),new(1.45f,.055f,.96f),metal);
-            lid.GetComponent<MeshFilter>().sharedMesh=yard.Paintbox.Castings.Enamel;
-            var transfer=yard.Paintbox.Plate(FarmPlate.Workshop,Lid,new(0,.031f,.48f),1.04f,.52f);
-            transfer.localRotation=Quaternion.Euler(90,180,0);
+            var tin=Object.Instantiate(Resources.Load<GameObject>("Childhood biscuit tin"),h,false);
+            tin.name="Childhood biscuit tin";
+            tin.transform.localPosition=new(0,.80f,-1.12f);
+            Lid=tin.transform.Find("Tin hinge");
             Card=CardFace(h,new(0,.927f,-1.12f),art);
             // The top of the drawing points away from a reader standing in front of the bench.
             Card.localRotation=Quaternion.Euler(90,180,0);

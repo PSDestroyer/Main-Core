@@ -32,6 +32,7 @@ namespace Quadrifoglio.Editor
             AssetDatabase.CreateAsset(library,path);
             FarmLandscape.Finish(session.GetComponent<Farmyard>(),folder);
             FarmLandscape.TuscanSetting(session.GetComponent<Farmyard>());
+            FarmLandscape.FitLuciaEnvelope(session);
             FarmLandscape.PostalWalks(session.GetComponent<Farmyard>());
             CloverKeepsakes(session);
             session.GetComponent<Farmyard>().FinishVehicleCoachwork();

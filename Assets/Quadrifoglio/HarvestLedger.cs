@@ -53,6 +53,11 @@ namespace Quadrifoglio
         public FieldTool Equipped { get; private set; }
         public int Hand => Size(Upgrade.Hand);
         bool basketPocket, pinSet;
+        public bool TrySpend(int hundredths)
+        {
+            if(hundredths<0 || Cents<hundredths)return false;
+            Cents-=hundredths;return true;
+        }
         public void Credit(int cents) { if(cents>0) Cents+=cents; }
         public bool TradeForPocket()
         {
@@ -233,6 +238,6 @@ namespace Quadrifoglio
         }
         public int SellCargo(FieldTool t){int n=Cargo(t);Cents+=n;cargo[(int)t]=0;return n;}
 
-        public static string Money(int cents) => $"${cents / 100}.{cents % 100:00}";
+        public static string Money(int cents, bool fullName = false) => $"{cents / 100}.{cents % 100:00} {(fullName ? (cents == 100 ? "CloverCoin" : "CloverCoins") : "CC")}";
     }
 }

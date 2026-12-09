@@ -121,7 +121,7 @@ namespace Quadrifoglio
             }
         }
 
-        float WalletBottom => game.Lore.Finds.Coins>0 ? 112 : 80;
+        const float WalletBottom = 80;
         bool CartBadgeVisible => game.Ledger.OwnsCart && (game.PushingCart || game.Ledger.CartLoad>0);
 
         void Hud()
@@ -200,21 +200,12 @@ namespace Quadrifoglio
 
         void Wallet()
         {
-            string balance = HarvestLedger.Money(game.Ledger.Cents);
-            float balanceWidth = Mathf.Max(80,LinenWidth(balance,17,true)+22);
-            LinenCard(new Rect(width-20-balanceWidth,18,balanceWidth,29));
-            LinenText(new Rect(width-20-balanceWidth,18,balanceWidth,29),balance,17,oliveInk,true,TextAnchor.MiddleCenter);
-
-            int coins = game.Lore.Finds.Coins;
-            if (coins>0)
-            {
-                string count = coins.ToString("N0");
-                float coinWidth = Mathf.Max(65,LinenWidth(count,15,true)+38);
-                float coinX = width-20-coinWidth;
-                LinenCard(new Rect(coinX,53,coinWidth,26));
-                DrawJournalIcon(new Rect(coinX+6,55,21,21),JournalIcon.Coin,oliveInk);
-                LinenText(new Rect(coinX+32,53,coinWidth-41,26),count,15,oliveInk,true,TextAnchor.MiddleRight);
-            }
+            string balance = HarvestLedger.Money(game.Ledger.Cents, true);
+            float balanceWidth = LinenWidth(balance,17,true)+46;
+            float left = width-20-balanceWidth;
+            LinenCard(new Rect(left,18,balanceWidth,29));
+            DrawJournalIcon(new Rect(left+6,22,21,21),JournalIcon.Coin,oliveInk);
+            LinenText(new Rect(left+31,18,balanceWidth-39,29),balance,17,oliveInk,true,TextAnchor.MiddleRight);
 
             float tabKeyWidth = Mathf.Max(32,LinenWidth("{Journal}",12,true)+12);
             float upgradeWidth = tabKeyWidth+LinenWidth("Upgrades",14,true)+24;

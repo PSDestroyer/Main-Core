@@ -165,7 +165,7 @@ namespace Quadrifoglio.Editor
             }
             var roof=One("Rabbit shelter roof");roof.position+=Vector3.up*.31f;
             foreach(var post in Named("Shelter post")){post.position+=Vector3.up*.12f;post.localScale+=Vector3.up*.24f;}
-            var sign=One("Hutch feeding sign");var letters=One("CLOVER   ·   1¢ / STEM");
+            var sign=One("Hutch feeding sign");var letters=One("CLOVER   ·   0.01 CC / STEM");
             Vector3 shift=new(0,.105f,-.17f);sign.position+=shift;letters.position+=shift;
             foreach(int side in new[]{-1,1}){
                 var at=sign.position+Vector3.right*(side*.83f);

@@ -13,7 +13,7 @@ namespace Quadrifoglio
         [SerializeField] Camera eyes;
         [SerializeField] SceneLookup<Collider,LoreSite> hits=new();
         [SerializeField] SceneLookup<LoreSite,Transform> sites=new();
-        [SerializeField] Transform lens,coinHand,coin,coinFace,dewLight,copperHead,reflection,moon,guests,saucer,present,tracks,market;
+        [SerializeField] Transform lens,dewLight,copperHead,reflection,moon,guests,saucer,present,tracks,market;
         PostalFootprints postalTrail;
         [SerializeField] Transform[] rubble=new Transform[3];
         [SerializeField] Vector3[] fallen=new Vector3[3];
@@ -89,9 +89,6 @@ namespace Quadrifoglio
             Stem(mount,true,Pigment.Lucky);mount.localScale=Vector3.one*.35f;
             Part(lens,"Pinched stem",new(-.011f,-.043f,.044f),new(.012f,.12f,.009f),Pigment.Ochre);
             Ball(lens,"Thumb",new(.009f,-.084f,.04f),new(.043f,.07f,.043f),Pigment.Skin);
-            coinHand=Group(eyes.transform,"Coin balanced on one finger",new(.11f,-.082f,.32f));
-            Ball(coinHand,"Forefinger",new(0,-.022f,0),new(.035f,.083f,.041f),Pigment.Skin);
-            coin=Group(coinHand,"Spinning shilling",new(0,.024f,0));coinFace=Mint(coin,Vector3.zero,.085f);
             HideHands();
         }
         [SerializeField] Color daylightColour;
@@ -170,7 +167,7 @@ namespace Quadrifoglio
             if(t>=1){Object.Destroy(inspection.gameObject);inspection=null;}
         }
         internal void HideHands(){
-            Show(lens,false);Show(coinHand,false);Show(tracks,false);postalTrail?.Hide();
+            Show(lens,false);Show(tracks,false);postalTrail?.Hide();
             if(inspection){Show(inspection,false);Object.Destroy(inspection.gameObject);inspection=null;}
         }
         void Stem(Transform root,bool four,Pigment tone)
@@ -222,7 +219,7 @@ namespace Quadrifoglio
             }
         }
         internal static readonly int FarmNightfall=Shader.PropertyToID("_FarmNightfall");
-        internal void Present(ValleyLore lore,float time,float spin,Vector3 origin)
+        internal void Present(ValleyLore lore,float time)
         {
             float night=lore.Nightfall;
             Shader.SetGlobalFloat(FarmNightfall,night);
@@ -253,15 +250,6 @@ namespace Quadrifoglio
             Show(sites[LoreSite.Crack],lore.CrackReady);
             Show(market,lore.MarketOpen);
             Show(lens,lore.Lens);
-            Show(coinHand,spin>0);
-            if(spin>0){
-                var direction=Vector3.ProjectOnPlane(origin-eyes.transform.position,Vector3.up);
-                float bearing=direction.sqrMagnitude>.0001f?Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg:0;
-                coin.rotation=Quaternion.Euler(0,bearing+Mathf.Pow(Mathf.Clamp01((spin-1f)/2.5f),2)*1080,0);
-                // Tip the disk toward the eye around the pointing leaf; its heading stays true.
-                coin.Rotate(Vector3.forward,22,Space.Self);
-                coinFace.localEulerAngles=Vector3.zero;
-            }
             PresentWorkshop(lore.Job);
             if(magnet)PresentMemories(lore);
         }
